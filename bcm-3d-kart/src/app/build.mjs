@@ -38,7 +38,9 @@ async function main() {
   const template = fs.readFileSync(path.join(APP, 'template.html'), 'utf8');
   const data = fs.readFileSync(path.join(ROOT, 'data', 'scene.json'), 'utf8');
   const js = fs.readFileSync(BUNDLE, 'utf8').replace(/<\/script>/gi, '<\\/script>');
-  const html = template.replace('__DATA__', data).replace('__JS__', js);
+  // Function replacers: String.replace with a string treats $&, $`, $', $$ as special
+  // and would corrupt the minified three.js bundle (e.g. $& → literal __JS__).
+  const html = template.replace('__DATA__', () => data).replace('__JS__', () => js);
 
   fs.mkdirSync(path.dirname(OUT_PUBLIC), { recursive: true });
   fs.mkdirSync(path.dirname(OUT_DIST), { recursive: true });
