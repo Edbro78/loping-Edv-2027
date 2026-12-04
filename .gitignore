@@ -3,3 +3,9 @@ dist
 tmp
 .DS_Store
 *.local
+bcm-3d-kart/src/app/node_modules/
+bcm-3d-kart/src/app/bundle.js
+bcm-3d-kart/src/data/dem/
+bcm-3d-kart/src/data/vt/
+bcm-3d-kart/src/data/osm.pkl
+bcm-3d-kart/dist/

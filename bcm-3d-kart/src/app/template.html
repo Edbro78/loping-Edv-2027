@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bergen City Marathon – 3D flytur over løypa</title>
+<style>
+:root{--o:#ff6a1a;--g:rgba(12,16,22,.62)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#0d1117;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+#app{position:fixed;inset:0}
+#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.lbl{position:absolute;left:0;top:0;white-space:nowrap;font-size:12px;text-shadow:0 1px 3px rgba(0,0,0,.9);will-change:transform}
+.lbl.place{font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-size:11px;color:#fff7e6}
+.lbl.peak{font-size:11px;color:#e6eef7}.lbl.peak::before{content:"▲ ";color:#cfd8e3}
+.lbl.poi{font-size:11px;color:#ffe9c7}
+.lbl.km{background:rgba(0,0,0,.55);border:1px solid rgba(255,160,90,.8);border-radius:9px;padding:1px 7px;font-size:11px;font-weight:600;color:#ffd7b0}
+.lbl.drink{background:#0369a1;border:2px solid #7dd3fc;border-radius:8px;padding:5px 11px;font-size:15px;font-weight:800;box-shadow:0 0 14px rgba(56,189,248,.8)}
+.lbl.floi{background:#c8102e;border:2px solid #fff;border-radius:8px;padding:5px 11px;font-size:15px;font-weight:900;box-shadow:0 0 16px rgba(255,45,85,.85)}
+.lbl.floi2{background:rgba(200,16,46,.9);border-radius:6px;padding:3px 8px;font-size:12px;font-weight:700}
+.lbl.start{background:var(--o);border-radius:6px;padding:4px 10px;font-weight:800;font-size:13px;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.panel{position:fixed;background:var(--g);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.1);border-radius:14px}
+#title{left:16px;top:16px;padding:14px 18px;max-width:360px}
+#title h1{margin:0;font-size:18px;font-weight:800;letter-spacing:.02em}#title h1 span{color:var(--o)}
+#title p{margin:4px 0 0;font-size:12px;opacity:.8;line-height:1.4}
+#hud{right:16px;top:16px;padding:12px 16px;min-width:200px;text-align:right}
+#hud .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}#hud .sm{font-size:12px;opacity:.85}
+#street{font-size:14px;font-weight:600;color:#ffd7b0;min-height:18px}
+#bar{left:50%;transform:translateX(-50%);bottom:16px;width:min(980px,calc(100% - 32px));padding:12px 16px}
+#profile{width:100%;height:54px;display:block}
+#scrub{width:100%;margin:6px 0 10px;accent-color:var(--o)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:9px;padding:7px 12px;font-size:13px;cursor:pointer}
+button:hover{background:rgba(255,255,255,.2)}button.on{background:rgba(255,106,26,.35);border-color:var(--o)}
+#play{background:var(--o);border-color:var(--o);font-weight:700;min-width:130px}
+label{font-size:12px;opacity:.9;display:flex;align-items:center;gap:6px}input[type=range]{accent-color:var(--o)}
+.sp{flex:1}
+#loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#1c2633,#0b0f14);z-index:10;transition:opacity .8s}
+#loading.done{opacity:0;pointer-events:none}#loading h2{margin:0 0 8px;font-weight:800}#loading h2 span{color:var(--o)}
+#loadtxt{opacity:.8;font-size:14px}
+.spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--o);border-radius:50%;animation:s 1s linear infinite;margin-bottom:18px}@keyframes s{to{transform:rotate(360deg)}}
+#credit{position:fixed;right:10px;bottom:4px;font-size:10px;opacity:.6}
+body.clean .panel,body.clean #credit{display:none}
+@media (max-width:700px){#title{display:none}#hud{top:8px;right:8px}#bar{bottom:8px}}
+</style>
+</head>
+<body>
+<div id="app"></div><div id="labels"></div>
+<div id="title" class="panel"><h1>Bergen City <span>Marathon</span> · 3D</h1><p>Flytur over halvmaratonløypa (maraton = to runder), med 1 km kart rundt løypa. Start og mål på Bryggen. Løypelengde i modellen: <b id="total"></b>.</p><p id="stats" style="opacity:.6"></p></div>
+<div id="hud" class="panel"><div class="big" id="kmv">0,00 km</div><div id="street"></div><div class="sm"><span id="elev"></span> · <span id="eta"></span></div><div id="nextst" style="margin-top:6px;font-size:13px;font-weight:700;color:#7dd3fc"></div></div>
+<div id="bar" class="panel">
+  <canvas id="profile"></canvas>
+  <input id="scrub" type="range" min="0" max="1000" value="0">
+  <div class="row">
+    <button id="play">▶ Fly løypa</button>
+    <button data-mode="follow">Følg løper</button><button data-mode="overview">Oversikt</button><button data-mode="free">Fri kamera</button>
+    <span class="sp"></span>
+    <label>Fart <input id="speed" type="range" min="10" max="400" step="10" value="60"><span id="speedv">60 m/s</span></label>
+    <label>Høyde <input id="alt" type="range" min="30" max="700" step="10" value="160"><span id="altv">160 m</span></label>
+    <button data-light="dag">Dag</button><button data-light="gyllen">Gyllen time</button><button data-light="kveld">Kveld</button><button data-light="natt">Natt</button>
+    <button data-q="ultra" title="AO, bloom, kantutjevning">Ultra</button><button data-q="hoy">Høy</button><button data-q="rask">Rask</button>
+    <button id="hide" title="Skjul panel (H)">⤢</button>
+  </div>
+</div>
+<div id="credit">Kartdata © OpenStreetMap-bidragsytere (ODbL) via OpenMapTiles/OpenFreeMap · Terreng: Mapzen/AWS Terrain Tiles · Løype rekonstruert etter offisielt løypekart 2027</div>
+<div id="loading"><div class="spin"></div><h2>Bergen City <span>Marathon</span></h2><div id="loadtxt">Laster …</div></div>
+<script>window.SCENE_DATA=__DATA__;</script>
+<script>__JS__</script>
+</body>
+</html>

@@ -13,7 +13,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "garmin-sample": "tsx scripts/garmin-sample.ts",
-    "tiles": "node scripts/download-tiles.mjs"
+    "tiles": "node scripts/download-tiles.mjs",
+    "build:kart": "node bcm-3d-kart/src/app/build.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^5.2.8",
