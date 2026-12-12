@@ -88,6 +88,12 @@ export const ROUTES: RouteMeta[] = [
     schema: 'article',
   },
   {
+    path: '/kart',
+    title: '3D-kart – Bergen City Marathon',
+    description: 'Interaktivt 3D-kart med flytur over løypa til Bergen City Marathon.',
+    schema: 'article',
+  },
+  {
     path: '/kontakt',
     title: 'Kontakt',
     description: 'Send spørsmål om løypa, tempoplanen eller nettstedet.',

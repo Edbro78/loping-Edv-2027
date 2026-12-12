@@ -15,6 +15,7 @@ const paths = [
   '/trening',
   '/om',
   '/slik-lop-de-beste',
+  '/kart',
   '/kontakt',
   '/personvern',
 ];

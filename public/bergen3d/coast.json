@@ -1,0 +1,13 @@
+{
+  "minE": 296372,
+  "maxN": 6701892,
+  "width": 1156,
+  "height": 1009,
+  "step": 2,
+  "scale": 0.1,
+  "clamp": 300,
+  "coastlineWays": 124,
+  "waterPolygons": 49,
+  "osmTimestamp": "2026-12-01T18:51:47Z",
+  "generated": "2026-12-01T19:06:16.509Z"
+}

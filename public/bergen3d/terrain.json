@@ -1,0 +1,16 @@
+{
+  "minE": 296372,
+  "maxN": 6701892,
+  "width": 1156,
+  "height": 1009,
+  "step": 2,
+  "source": "fallback-terrarium",
+  "sourceDetail": "MIDLERTIDIG: AWS Terrain Tiles (Terrarium, zoom 14, ca. 4,7 m/piksel). Ikke Kartverket DTM.",
+  "offset": -20,
+  "scale": 0.01,
+  "minH": -1.49,
+  "maxH": 397.33,
+  "noDataCount": 0,
+  "noDataHeight": -2,
+  "generated": "2026-12-01T18:53:34.861Z"
+}

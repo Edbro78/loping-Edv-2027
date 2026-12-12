@@ -1098,8 +1098,8 @@ function peopleMaterial(run) {
       float ph = fract(sin(dot(instanceMatrix[3].xz, vec2(12.9898,78.233)))*43758.5453);
       float cheer = step(0.62, ph);
       float s = sin(uTime*(2.5 + ph*4.0) + ph*40.0);
-      if (part > 0.5 && part < 2.5) { float a = cheer * (2.5 + 0.35*s); transformed = rotZ(transformed, vec3((part < 1.5 ? -0.27 : 0.27),1.42,0.0), (part < 1.5 ? -a : a)); }
-      if (part < 0.5 && position.y > 0.9) transformed.x += sin(uTime * 0.7 + ph * 30.0) * 0.012 * (position.y - 0.9);`);
+      if (part > 0.5 && part < 2.5) { float a = cheer * (1.25 + 0.175*s); transformed = rotZ(transformed, vec3((part < 1.5 ? -0.27 : 0.27),1.42,0.0), (part < 1.5 ? -a : a)); }
+      if (part < 0.5 && position.y > 0.9) transformed.x += sin(uTime * 0.7 + ph * 30.0) * 0.006 * (position.y - 0.9);`);
   const ob = m.onBeforeCompile;
   m.onBeforeCompile = (sh) => { ob(sh); sh.vertexShader = sh.vertexShader.replace('void main() {', ROT + 'void main() {'); };
   return m;
@@ -1782,7 +1782,7 @@ function buildBoats() {
       if (inLungegard(qx, qy)) continue;
       const inV = qx > vx0 && qx < vx1 && qy > vy0 && qy < vy1;
       const [dr] = distRoute(qx, qy, 400); if (!inV && dr > 1600) continue;
-      const hsh = hash(qx * 0.37 + qy * 0.71); if (hsh > (inV ? 0.88 : 0.5)) continue;
+      const hsh = hash(qx * 0.37 + qy * 0.71); if (hsh > (inV ? 0.88 : 0.5) * 0.6) continue; // 40 % færre småbåter til kai
       let t = hsh < 0.25 ? 1 : hsh < 0.7 ? 0 : 2;
       const perp = hash(qx + qy * 3) < (inV ? 0.25 : 0.55); // marina style (bow to quay)
       for (const side of [1, -1]) {
@@ -1827,7 +1827,7 @@ function buildBoats() {
   const ferryGeo = partGeo(ferryParts);
   for (const f of (D.spec && D.spec.ferry) || []) if (f.length > 1) mkMover(ferryGeo, 16, f, 5.5);
   const mbGeo = smallBoatGeoV3(0, true);
-  for (let k = 0; k < Math.round(8 * DETAIL); k++) { // loops out on Byfjorden / Puddefjorden
+  for (let k = 0; k < Math.round(Math.round(8 * DETAIL) * 0.6); k++) { // 40 % færre småbåter i fart, samme sløyfer
     const [cx, cy] = k < 5 ? L2(5.300 + k * 0.004, 60.404 + (k % 2) * 0.003) : L2(5.312 + (k - 5) * 0.006, 60.3875);
     const R = 120 + hash(k) * 160; const path = []; for (let a = 0; a <= 64; a++) { const t = a / 64 * 6.283; path.push([cx + Math.cos(t) * R * 1.6, cy + Math.sin(t) * R]); }
     if (path.every(([x, y]) => inWater(x, y))) mkMover(mbGeo, 8, path, 9 + hash(k * 3) * 6);

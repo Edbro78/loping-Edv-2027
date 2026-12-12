@@ -4,7 +4,21 @@ import { OwnerDeviceSeg, OwnerLangSeg } from './OwnerToolbar';
 import { useUi } from '../i18n/useUi';
 import { showOwnerTools } from '../state/previewLocale';
 
-const ROUTES: { to: string; key: 'home' | 'loypeguide' | 'hoydeprofil' | 'drikkestasjoner' | 'tempoplan' | 'tempostrategi' | 'praktisk' | 'trening' | 'om' | 'beste' }[] = [
+const ROUTES: {
+  to: string;
+  key:
+    | 'home'
+    | 'loypeguide'
+    | 'hoydeprofil'
+    | 'drikkestasjoner'
+    | 'tempoplan'
+    | 'tempostrategi'
+    | 'praktisk'
+    | 'trening'
+    | 'om'
+    | 'beste'
+    | 'kart';
+}[] = [
   { to: '/', key: 'home' },
   { to: '/loypeguide', key: 'loypeguide' },
   { to: '/hoydeprofil', key: 'hoydeprofil' },
@@ -15,6 +29,7 @@ const ROUTES: { to: string; key: 'home' | 'loypeguide' | 'hoydeprofil' | 'drikke
   { to: '/trening', key: 'trening' },
   { to: '/om', key: 'om' },
   { to: '/slik-lop-de-beste', key: 'beste' },
+  { to: '/kart', key: 'kart' },
 ];
 
 function NavRouteLinks({

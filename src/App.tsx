@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { PreviewLocaleProvider } from './state/previewLocale';
 import { PlanProvider } from './state/plan';
 import { CourseProvider } from './state/course';
@@ -15,10 +15,15 @@ import { PraktiskPage } from './pages/PraktiskPage';
 import { TreningPage } from './pages/TreningPage';
 import { OmPage } from './pages/OmPage';
 import { VinnerePage } from './pages/VinnerePage';
+import KartSide from './pages/KartSide';
 import { KontaktPage } from './pages/KontaktPage';
 import { PersonvernPage } from './pages/PersonvernPage';
 
 export function App() {
+  const { pathname, search, hash } = useLocation();
+  if (pathname.length > 1 && pathname.endsWith('/')) {
+    return <Navigate to={`${pathname.replace(/\/+$/, '')}${search}${hash}`} replace />;
+  }
   return (
     <PreviewLocaleProvider>
     <PlanProvider>
@@ -36,6 +41,7 @@ export function App() {
               <Route path="trening" element={<TreningPage />} />
               <Route path="om" element={<OmPage />} />
               <Route path="slik-lop-de-beste" element={<VinnerePage />} />
+              <Route path="kart" element={<KartSide />} />
               <Route path="kontakt" element={<KontaktPage />} />
               <Route path="personvern" element={<PersonvernPage />} />
             </Route>

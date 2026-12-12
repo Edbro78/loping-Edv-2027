@@ -15,6 +15,11 @@ export function publicUrl(path: string): string {
       : undefined;
   if (w?.__BCM_VITE__) return `/${clean}`;
   if (!w || typeof location === 'undefined') return `/${clean}`;
+  // Live Server (ingen __BCM_PUBLIC__) server prosjektroten. public/ skal treffes
+  // fra origin, også når adressen er /kart/ og ikke forsiden.
+  if (w.__BCM_PUBLIC__ === undefined && location.origin && location.origin !== 'null') {
+    return `${location.origin}/public/${clean}`;
+  }
   const href = location.href.split('#')[0].split('?')[0];
   const dir = href.slice(0, href.lastIndexOf('/') + 1);
   const prefix = w.__BCM_PUBLIC__ ?? 'public/';

@@ -15,9 +15,9 @@ function publishIndex(): Plugin {
     async closeBundle() {
       const html = await fs.readFile(path.resolve(root, 'index.html'), 'utf8');
       const out = html
-        .replace('./dist/dashboard.css', './dashboard.css')
+        .replace(/href="(?:\.\/|\/)?dist\/dashboard\.css"/, 'href="./dashboard.css"')
         .replace(
-          '<script src="./dist/dashboard.js"></script>',
+          /<script src="(?:\.\/|\/)?dist\/dashboard\.js"><\/script>/,
           '<script>window.__BCM_PUBLIC__="";</script>\n    <script src="./dashboard.js"></script>',
         );
       await fs.writeFile(path.resolve(root, 'dist/index.html'), out);
@@ -46,6 +46,11 @@ function devEntry(): Plugin {
 
 export default defineConfig({
   plugins: [react(), devEntry(), publishIndex()],
+  server: {
+    watch: {
+      ignored: ['**/bcm-3d-kart/**'],
+    },
+  },
   define: {
     __BCM_BUNDLED_GPX__: JSON.stringify(bundledGpx),
   },

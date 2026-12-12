@@ -3,6 +3,7 @@ import { TopNav } from './TopNav';
 import { Footer } from './Footer';
 import { PageMeta } from './PageMeta';
 import { AdHead } from './AdHead';
+import BcmKartLag from './BcmKartLag';
 import { metaForPath } from '../i18n/meta';
 import { usePreviewLocale } from '../state/previewLocale';
 import { useUi } from '../i18n/useUi';
@@ -13,6 +14,7 @@ function LayoutBody({ fullBleed }: { fullBleed: boolean }) {
       <TopNav />
       <main id="innhold" className={fullBleed ? 'is-fullbleed' : undefined}>
         <Outlet />
+        <BcmKartLag sti="/kart" />
         {!fullBleed && <Footer />}
       </main>
     </>
@@ -34,11 +36,11 @@ export function SiteLayout() {
       {device === 'mobile' ? (
         <div className="preview-phone-chrome">
           <div className="preview-phone-frame" style={{ width: 'min(100%, 404px)' }}>
-            <LayoutBody fullBleed={pathname === '/slik-lop-de-beste'} />
+            <LayoutBody fullBleed={pathname === '/slik-lop-de-beste' || pathname === '/kart'} />
           </div>
         </div>
       ) : (
-        <LayoutBody fullBleed={pathname === '/slik-lop-de-beste'} />
+        <LayoutBody fullBleed={pathname === '/slik-lop-de-beste' || pathname === '/kart'} />
       )}
     </>
   );
