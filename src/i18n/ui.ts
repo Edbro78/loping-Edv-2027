@@ -3,7 +3,8 @@ export const ui = {
     brand: 'BCM løpeguide',
     nav: {
       mainMenu: 'Hovedmeny',
-      home: 'Forside',
+      nyForside: 'Ny forside',
+      home: 'BCM løpe guide',
       loypeguide: 'Løypeguide',
       hoydeprofil: 'Høydeprofil og løypekart',
       drikkestasjoner: 'Drikkestasjoner',
@@ -519,6 +520,11 @@ export const ui = {
         description:
           'Uavhengig guide til løypa i Bergen: tempoplan, etapper, trening og praktisk info for halvmaraton og maraton. Ikke tilknyttet arrangøren.',
       },
+      '/ny-forside': {
+        title: 'Vågen · Bryggen – solklokke',
+        description:
+          'Interaktiv solklokke for Bergen sentrum: Vågen mot Bryggen og Fløyen, belyst etter solens posisjon, vær og BCM-løpsdagen.',
+      },
       '/loypeguide': {
         title: 'Løypeguide Bergen City Marathon 2027',
         description:
@@ -662,7 +668,8 @@ export const ui = {
     brand: 'BCM race guide',
     nav: {
       mainMenu: 'Main menu',
-      home: 'Home',
+      nyForside: 'New home',
+      home: 'BCM race guide',
       loypeguide: 'Course guide',
       hoydeprofil: 'Elevation & map',
       drikkestasjoner: 'Aid stations',
@@ -1178,6 +1185,11 @@ export const ui = {
         title: 'Bergen City Marathon 2027 – independent course guide',
         description:
           'Independent guide to the Bergen course: pace plan, segments, training, and practical info for half marathon and marathon. Not affiliated with the organiser.',
+      },
+      '/ny-forside': {
+        title: 'Vågen · Bryggen – sun clock',
+        description:
+          'Interactive sun clock for central Bergen: Vågen toward Bryggen and Fløyen, lit by the real sun position, weather, and BCM race day.',
       },
       '/loypeguide': {
         title: 'Course guide – Bergen City Marathon 2027',

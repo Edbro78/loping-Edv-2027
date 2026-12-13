@@ -26,6 +26,8 @@ export function SiteLayout() {
   const { device, locale } = usePreviewLocale();
   const m = useUi();
   const meta = metaForPath(pathname, locale);
+  const isFullBleed =
+    pathname === '/slik-lop-de-beste' || pathname === '/kart' || pathname === '/ny-forside';
   return (
     <>
       <PageMeta meta={meta} />
@@ -36,11 +38,11 @@ export function SiteLayout() {
       {device === 'mobile' ? (
         <div className="preview-phone-chrome">
           <div className="preview-phone-frame" style={{ width: 'min(100%, 404px)' }}>
-            <LayoutBody fullBleed={pathname === '/slik-lop-de-beste' || pathname === '/kart'} />
+            <LayoutBody fullBleed={isFullBleed} />
           </div>
         </div>
       ) : (
-        <LayoutBody fullBleed={pathname === '/slik-lop-de-beste' || pathname === '/kart'} />
+        <LayoutBody fullBleed={isFullBleed} />
       )}
     </>
   );

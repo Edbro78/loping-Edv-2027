@@ -90,6 +90,13 @@ button { cursor: pointer; }
   border: 0;
   background: #f6f1ee;
 }
+.solklokke-frame {
+  display: block;
+  width: 100%;
+  height: calc(100dvh - var(--nav-h, 88px));
+  border: 0;
+  background: var(--c-fjord-900);
+}
 main.is-fullbleed { min-height: 0; }
 .owner-tools {
   order: 4;
@@ -242,6 +249,7 @@ html.preview-mobile { background: #12161c; }
     flex: 0 0 100%;
     position: relative;
     margin: 0;
+    z-index: 40;
   }
   .nav-drawer-trigger {
     list-style: none;
@@ -260,13 +268,16 @@ html.preview-mobile { background: #12161c; }
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
-  .nav-drawer-trigger::-webkit-details-marker { display: none; }
+  .nav-drawer-trigger::-webkit-details-marker,
+  .nav-drawer-trigger::marker { display: none; content: ''; }
   .nav-drawer-label { color: var(--c-fjord-500); font-weight: 500; }
   .nav-drawer-current { color: var(--c-bcm); font-weight: 700; }
   .nav-drawer-panel {
+    display: none;
     position: absolute;
-    z-index: 40;
+    z-index: 50;
     top: calc(100% + 4px);
     left: 0;
     right: 0;
@@ -278,8 +289,12 @@ html.preview-mobile { background: #12161c; }
     border: 1px solid var(--border);
     border-radius: 10px;
     box-shadow: 0 12px 32px rgb(18 48 74 / 0.14);
-    max-height: min(70vh, 480px);
+    max-height: min(70dvh, 480px);
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .nav-drawer[open] > .nav-drawer-panel {
+    display: flex;
   }
   .nav-drawer-panel a {
     display: block;
@@ -1648,30 +1663,77 @@ tr.cut-band td, tr.steep-note td { text-align: left; background: #f6dedb; color:
 }
 .site .text-btn:hover { color: var(--c-bcm-100); }
 
+/* Ekte mobil: samme nedtrekksmeny som i Mobil-preview (ikke scroll-bar) */
 @media (max-width: 840px) {
-  .nav-links button { padding: 8px 10px; }
-  .nav-in { position: relative; }
-  .nav-links--bar {
+  .nav-in {
+    position: relative;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+  }
+  .nav-drawer {
+    display: block;
+    order: 5;
+    flex: 0 0 100%;
+    position: relative;
+    margin: 0;
+    z-index: 40;
+  }
+  .nav-drawer-trigger {
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+    color: var(--c-fjord);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .nav-drawer-trigger::-webkit-details-marker,
+  .nav-drawer-trigger::marker { display: none; content: ''; }
+  .nav-drawer-label { color: var(--c-fjord-500); font-weight: 500; }
+  .nav-drawer-current { color: var(--c-bcm); font-weight: 700; }
+  .nav-drawer-panel {
+    display: none;
     position: absolute;
-    z-index: 30;
-    top: 100%;
+    z-index: 50;
+    top: calc(100% + 4px);
     left: 0;
     right: 0;
-    margin: 0;
-    padding: 4px 20px 10px;
-    background: rgb(255 255 255 / 0.96);
-    border-bottom: 3px solid var(--c-bcm);
-    box-shadow: 0 12px 24px rgb(18 48 74 / 0.12);
-    opacity: 0;
-    visibility: hidden;
-    pointer-events: none;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 4px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px rgb(18 48 74 / 0.14);
+    max-height: min(70dvh, 480px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
-  .nav.is-nav-scrolling .nav-links--bar,
-  .nav:focus-within .nav-links--bar {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
+  .nav-drawer[open] > .nav-drawer-panel {
+    display: flex;
   }
+  .nav-drawer-panel a {
+    display: block;
+    width: 100%;
+    padding: 12px 16px;
+    border-radius: 8px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-height: 44px;
+  }
+  .nav-links--bar { display: none !important; }
 }
 @media (max-width: 720px) {
   .nav-in {
@@ -1921,6 +1983,10 @@ html.site-mobile .step-text,
 .preview-phone-frame .nav-in > .nav-drawer {
   order: 6;
   flex: 0 0 100%;
+}
+.preview-phone-frame .nav,
+.preview-phone-frame .nav-in {
+  overflow: visible;
 }
 
 .bergen3d-intro { padding-bottom: 8px; }

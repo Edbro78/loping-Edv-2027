@@ -6,6 +6,7 @@ import { HoverProvider } from './state/active';
 import { SiteLayout } from './components/SiteLayout';
 import { NotFoundPage } from './components/NotFoundPage';
 import { HomePage } from './pages/HomePage';
+import { NyForsidePage } from './pages/NyForsidePage';
 import { HoydeprofilPage } from './pages/HoydeprofilPage';
 import { LoypeguidePage } from './pages/LoypeguidePage';
 import { TempoplanPage } from './pages/TempoplanPage';
@@ -32,6 +33,7 @@ export function App() {
           <Routes>
             <Route element={<SiteLayout />}>
               <Route index element={<HomePage />} />
+              <Route path="ny-forside" element={<NyForsidePage />} />
               <Route path="loypeguide" element={<LoypeguidePage />} />
               <Route path="hoydeprofil" element={<HoydeprofilPage />} />
               <Route path="drikkestasjoner" element={<DrikkestasjonerPage />} />

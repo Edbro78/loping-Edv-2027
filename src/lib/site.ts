@@ -25,6 +25,14 @@ export const ROUTES: RouteMeta[] = [
     schema: 'website',
   },
   {
+    path: '/ny-forside',
+    title: 'Vågen · Bryggen – solklokke',
+    description:
+      'Interaktiv solklokke for Bergen sentrum: Vågen mot Bryggen og Fløyen, belyst etter solens posisjon, vær og BCM-løpsdagen.',
+    schema: 'none',
+    noAds: true,
+  },
+  {
     path: '/loypeguide',
     title: 'Løypeguide Bergen City Marathon 2027',
     description:

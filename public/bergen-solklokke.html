@@ -1,0 +1,1117 @@
+﻿<!doctype html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Vågen · Bryggen – solklokke</title>
+<meta name="claude:search" content="Interaktiv solklokke for Bergen sentrum: en stilisert scene over Vågen mot Bryggen og Fløyen, belyst etter solens faktiske posisjon. Velg vær (sol, overskyet eller bergensvær med regn og vind), se Bergen City Marathon-dagen med start 08:00 og målgang, dra i tidslinjen fra 07:30 til 12, åpne datapanelet med grafer over solhøyde, innstråling og årets soltimer, og se solens retning i et solkompass og fjellskyggene som flytter seg.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap">
+<style>
+:root{
+  /* Samme tokens som BCM-dashboardet (global.css) */
+  --c-fjord:#12304a;--c-fjord-900:#0c2236;--c-fjord-500:#2f5573;--c-fjord-300:#8aa3b8;--c-fjord-100:#d5dfe7;
+  --c-brygge:#b3322a;--c-oker:#e2a63a;--c-bcm:#f05a1a;--c-bcm-700:#d03808;--c-bcm-100:#fde8dc;
+  --c-fjell:#3d6a4e;--c-regn:#e9eef0;--c-kalk:#ffffff;
+  --font:"Archivo","Helvetica Neue",Arial,system-ui,sans-serif;
+  --night:var(--c-fjord-900);--ink:#f7fafc;--ink-2:rgba(247,250,252,.78);--ink-3:rgba(247,250,252,.52);
+  --glass:rgba(12,34,54,.52);--glass-edge:rgba(213,223,231,.18);
+  --accent:var(--c-bcm);--gold:var(--c-oker);--sun:#f5c76a;--blue:var(--c-fjord-500);
+  --f-display:var(--font);--f-ui:var(--font);--f-data:var(--font);
+  --sa-t:env(safe-area-inset-top,0px);--sa-b:env(safe-area-inset-bottom,0px);
+  --sa-l:env(safe-area-inset-left,0px);--sa-r:env(safe-area-inset-right,0px);
+  color-scheme:dark;
+}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--ink)}
+body{font:15px/1.4 var(--f-ui);font-variation-settings:"wdth" 100;-webkit-font-smoothing:antialiased}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--c-bcm);outline-offset:2px}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;background:var(--night);touch-action:none;cursor:grab}
+#stage.dragging{cursor:grabbing}
+.scrim{position:fixed;left:0;right:0;pointer-events:none;z-index:1}
+.scrim.top{top:0;height:34vh;background:linear-gradient(rgba(5,6,9,.5),rgba(5,6,9,0))}
+.scrim.bot{bottom:0;height:38vh;background:linear-gradient(rgba(5,6,9,0),rgba(5,6,9,.55))}
+.ui{transition:opacity .5s ease}
+body.chrome-off .ui,body.chrome-off .scrim{opacity:0;pointer-events:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.head{position:fixed;z-index:2;top:calc(var(--sa-t) + 18px);left:max(20px,calc(var(--sa-l) + 16px));right:max(20px,calc(var(--sa-r) + 16px));
+  display:flex;justify-content:space-between;align-items:flex-start;gap:16px;pointer-events:none}
+.head>*{pointer-events:auto}
+.read{min-width:0;text-shadow:0 1px 18px rgba(0,0,0,.45)}
+.eyebrow{flex-wrap:wrap;font:500 11px/1 var(--f-ui);letter-spacing:.18em;text-transform:uppercase;color:var(--ink-2);display:flex;gap:10px;align-items:center}
+.live{display:inline-flex;align-items:center;gap:6px}
+.live i{width:6px;height:6px;border-radius:50%;background:var(--accent);animation:pulse 2.4s infinite}
+.live.off i{background:var(--ink-3);animation:none}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(240,90,26,.55)}70%{box-shadow:0 0 0 7px rgba(240,90,26,0)}100%{box-shadow:0 0 0 0 rgba(240,90,26,0)}}
+.clock{font:600 clamp(48px,7.4vw,92px)/.95 var(--f-display);font-stretch:75%;letter-spacing:-.02em;margin:10px 0 8px;font-variant-numeric:tabular-nums;background:none;border:0;padding:0;cursor:pointer;text-align:left;display:block}
+.status{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:baseline;font-size:14px;color:var(--ink-2)}
+.status b{font:600 20px/1.1 var(--f-display);font-stretch:75%;color:var(--ink)}
+.facts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:8px;font:400 12px/1.5 var(--f-data);color:var(--ink-2);font-variant-numeric:tabular-nums}
+.facts span em{font-style:normal;color:var(--ink-3);margin-right:6px;font-family:var(--f-ui);letter-spacing:.08em;text-transform:uppercase;font-size:10.5px}
+.lightline{margin-top:8px;font:500 15px/1.3 var(--f-display);color:var(--ink)}
+.lightline i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px;background:var(--sun);box-shadow:0 0 10px var(--sun);vertical-align:1px}
+.lightline.shade i{background:var(--c-fjord-300);box-shadow:none}
+
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:10px;flex-shrink:0}
+.tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.glass{background:var(--glass);border:1px solid var(--glass-edge);-webkit-backdrop-filter:blur(14px) saturate(1.2);backdrop-filter:blur(14px) saturate(1.2);border-radius:999px}
+.ibtn{width:36px;height:36px;display:grid;place-items:center;cursor:pointer;padding:0;border-radius:50%}
+.ibtn svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6}
+.date{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 12px;font-size:13px;color:var(--ink-2)}
+.date input{background:none;border:0;padding:4px;font:13px var(--f-data);color:var(--ink);color-scheme:dark}
+.seg{display:flex;padding:3px;gap:2px}
+.seg button{border:0;background:none;padding:7px 12px;border-radius:999px;font-size:13px;color:var(--ink-2);cursor:pointer}
+.seg button[aria-pressed="true"]{background:rgba(247,250,252,.16);color:var(--ink)}
+.seg button:hover{color:var(--ink)}
+.dial{border-radius:18px;padding:8px 10px 6px;display:grid;justify-items:center;gap:2px}
+.dial svg{width:132px;height:132px;display:block}
+.dial small{font:11px/1.3 var(--f-data);color:var(--ink-2);text-align:center}
+
+.sunmark{position:fixed;z-index:2;display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;font:12px/1 var(--f-data);color:var(--ink);pointer-events:none;white-space:nowrap;transform:translateY(-50%)}
+.sunmark svg{width:16px;height:16px;flex-shrink:0}
+.sunmark.r{right:max(12px,var(--sa-r))}.sunmark.l{left:max(12px,var(--sa-l))}
+.sunmark.in{transform:translate(-50%,-130%)}
+
+.panel{position:fixed;z-index:4;top:calc(var(--sa-t) + 66px);right:max(20px,calc(var(--sa-r) + 16px));width:min(340px,calc(100vw - 32px));padding:16px 18px;border-radius:16px;font-size:13px;color:var(--ink-2)}
+.panel h3{margin:0 0 10px;font:600 19px/1.2 var(--f-display);font-stretch:75%;color:var(--ink)}
+.panel dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0}
+.panel dt{color:var(--ink-3);font-size:11px;letter-spacing:.08em;text-transform:uppercase;padding-top:2px}
+.panel dd{margin:0;font:12px/1.5 var(--f-data);color:var(--ink);font-variant-numeric:tabular-nums}
+.panel p{margin:12px 0 0;line-height:1.5}
+
+.dock{position:fixed;z-index:3;left:max(16px,calc(var(--sa-l) + 12px));right:max(16px,calc(var(--sa-r) + 12px));bottom:calc(var(--sa-b) + 14px);max-width:1080px;margin:0 auto;padding:12px 16px 10px;border-radius:20px;display:grid;gap:8px}
+.row{display:flex;align-items:center;gap:10px;min-width:0}
+.play{width:40px;height:40px;border-radius:50%;border:1px solid var(--glass-edge);background:rgba(247,250,252,.1);display:grid;place-items:center;cursor:pointer;flex-shrink:0;padding:0}
+.play svg{width:14px;height:14px;fill:var(--ink)}
+.speed button{padding:5px 9px;font:12px var(--f-data)}
+.now{border:1px solid var(--glass-edge);background:none;border-radius:999px;padding:6px 13px;font-size:13px;cursor:pointer;color:var(--ink-2)}
+.now[aria-pressed="true"]{color:var(--ink);border-color:rgba(240,90,26,.75)}
+.spacer{flex:1}
+.credit{font:400 11.5px/1.3 var(--f-ui);color:var(--ink-3);text-align:right}
+.credit b{font-weight:500;color:var(--ink-2)}
+.track{position:relative;height:40px;margin:2px 0 0}
+.track .sky{position:absolute;left:0;right:0;top:16px;height:8px;border-radius:4px;overflow:hidden}
+.track .band{position:absolute;top:0;bottom:0;mix-blend-mode:screen;opacity:.75}
+.track .tick{position:absolute;top:11px;height:18px;width:1px;background:rgba(247,250,252,.55)}
+.track .alt{position:absolute;left:0;right:0;top:-4px;height:18px;pointer-events:none}
+.track .alt svg{width:100%;height:100%;display:block;overflow:visible}
+#slider{position:absolute;inset:0;width:100%;height:100%;margin:0;background:none;-webkit-appearance:none;appearance:none;cursor:pointer}
+#slider::-webkit-slider-runnable-track{height:40px;background:none}
+#slider::-moz-range-track{height:40px;background:none}
+#slider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:11px;border-radius:50%;background:var(--ink);border:3px solid rgba(10,12,16,.65);box-shadow:0 0 0 1px rgba(255,255,255,.4),0 2px 10px rgba(0,0,0,.5)}
+#slider::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:var(--ink);border:3px solid rgba(10,12,16,.65)}
+.labels{position:relative;height:16px;font:11px/16px var(--f-data);color:var(--ink-3);font-variant-numeric:tabular-nums}
+.labels span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.labels span.k{color:var(--ink-2)}
+.labels span.edge-l{transform:none}.labels span.edge-r{transform:translateX(-100%)}
+.foot{display:flex;justify-content:space-between;gap:12px;font:500 12.5px/1.3 var(--f-display);color:var(--ink-3);flex-wrap:wrap}
+
+.data{position:fixed;z-index:2;top:calc(var(--sa-t) + 70px);right:max(16px,calc(var(--sa-r) + 12px));width:min(390px,calc(100vw - 32px));bottom:calc(var(--sa-b) + 178px);overflow:auto;border-radius:18px;padding:14px 16px 16px;overscroll-behavior:contain}
+body.data-open .dial{display:none}
+.data h3{margin:0;font:600 21px/1.2 var(--f-display);font-stretch:75%;color:var(--ink)}
+.data .sub{font:12px var(--f-data);color:var(--ink-3);margin:2px 0 12px}
+.data h4{margin:16px 0 6px;font:600 12px/1.2 var(--f-ui);color:var(--ink-2);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.data h4 span{font:400 11px var(--f-data);color:var(--ink-3)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.kpi{background:rgba(247,250,252,.06);border-radius:10px;padding:8px 10px;min-width:0}
+.kpi small{display:block;font:11px/1.2 var(--f-ui);color:var(--ink-3)}
+.kpi b{display:block;font:500 18px/1.25 var(--f-data);color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi em{font:11px var(--f-data);color:var(--ink-2);font-style:normal}
+.kpi.hot b{color:var(--sun)}
+.ch{width:100%;height:130px;display:block;overflow:visible}
+.ch text{font:10px var(--f-data);fill:rgba(247,250,252,.55)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font:11px var(--f-ui);color:var(--ink-2);margin-top:4px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:3px}
+.ev{width:100%;border-collapse:collapse;font:12px/1.4 var(--f-data);font-variant-numeric:tabular-nums}
+.ev td{padding:5px 0;border-top:1px solid rgba(247,250,252,.08);color:var(--ink-2)}
+.ev td:last-child{text-align:right;color:var(--ink)}
+.ev tr.inw td:first-child::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--sun);margin-right:7px;vertical-align:1px}
+.ev tr.past td{opacity:.5}
+.race{background:linear-gradient(135deg,rgba(240,90,26,.22),rgba(240,90,26,.06));border:1px solid rgba(240,90,26,.35);border-radius:14px;padding:10px 12px;margin-bottom:10px}
+.race h4{margin:0 0 6px;color:var(--ink)}
+.rfacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.rgoal{display:flex;align-items:center;gap:10px;margin:10px 0 4px;font:12px var(--f-ui);color:var(--ink-2)}
+.rgoal input{flex:1;accent-color:var(--accent)}
+.rgoal b{font:500 15px var(--f-data);color:var(--ink);min-width:7.5em;text-align:right}
+.rbtn{border:1px solid rgba(240,90,26,.6);background:rgba(240,90,26,.18);border-radius:999px;padding:6px 12px;font-size:12px;color:var(--ink);cursor:pointer}
+.pace td:nth-child(n+2){text-align:right}
+.pace tr.me td{color:var(--ink);background:rgba(240,90,26,.14)}
+.track .rm{position:absolute;top:7px;height:26px;width:2px;margin-left:-1px;background:var(--accent);border-radius:1px;pointer-events:none}
+.track .rm.me{background:#f7fafc}
+.labels span.r{color:#f08a5a}
+.wxd{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.note2{font:500 12px/1.4 var(--f-display);color:var(--ink-3);margin-top:6px}
+.pill{border:1px solid var(--glass-edge);border-radius:999px;padding:8px 14px;font-size:13px;cursor:pointer;color:var(--ink-2)}
+.pill[aria-pressed="true"]{color:var(--ink);background:rgba(247,250,252,.16)}
+@media (max-width:820px){.data{top:auto;bottom:calc(var(--sa-b) + 222px);height:min(46vh,calc(100vh - 380px));left:12px;right:12px;width:auto}.wxd{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){
+  .clock{margin:6px 0 4px}.facts{display:none}.read.open .facts{display:flex}.credit{display:none}
+  .dock{padding:10px 12px 8px;border-radius:18px;gap:6px}
+  .head{flex-direction:column;gap:10px}.side{order:-1;align-self:stretch;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:flex-start}
+  .dial svg{width:92px;height:92px}.dial small{display:none}
+}
+@media (max-width:600px){.labels .m:not(.edge-l):not(.edge-r),.labels .hi,.labels .r{display:none}}
+@media (max-width:420px){.speed{display:none}.seg button{padding:7px 9px}.date{display:none}}
+</style>
+</head>
+<body>
+<canvas id="stage" role="img" aria-label="Stilisert utsikt over Vågen mot Bryggen og Fløyen i Bergen, belyst etter solens faktiske posisjon og valgt vær"></canvas>
+<div class="scrim top"></div><div class="scrim bot"></div>
+<div class="sunmark glass ui r" id="sunmark" hidden></div>
+
+<header class="head ui">
+  <div class="read" id="read">
+    <div class="eyebrow"><span>Vågen · Bryggen · Bergen</span><span class="live" id="liveTag"><i></i><span id="liveTxt">Live</span></span></div>
+    <button class="clock" id="clock" aria-label="Vis soldetaljer">--:--</button>
+    <div class="status"><b id="status">—</b><span id="statusSub"></span></div>
+    <div class="lightline" id="lightline"><i></i><span id="lightTxt">—</span></div>
+    <div class="facts">
+      <span><em>Sol</em><span id="fAlt">—</span> · <span id="fAz">—</span></span>
+      <span><em>Opp</em><span id="fRise">—</span></span>
+      <span><em>Ned</em><span id="fSet">—</span></span>
+      <span><em>Dag</em><span id="fLen">—</span></span>
+    </div>
+  </div>
+  <div class="side">
+    <div class="tools">
+      <div class="seg glass" id="wxSeg" role="group" aria-label="Vær">
+        <button data-w="sol" aria-pressed="true">Sol</button>
+        <button data-w="overskyet" aria-pressed="false">Overskyet</button>
+        <button data-w="bergen" aria-pressed="false">Bergensvær</button>
+      </div>
+      <button class="pill glass" id="fxBtn" aria-pressed="true" title="Overdrevne solstråler og glød">Solstråler</button>
+      <button class="pill glass" id="raceBtn" aria-pressed="false" title="Bergen City Marathon 24. april 2027">Løpsdag</button>
+      <button class="pill glass" id="dataBtn" aria-pressed="false" aria-controls="data">Data</button>
+      <label class="date glass">Dato<input type="date" id="dateIn" aria-label="Dato"></label>
+      <button class="ibtn glass" id="infoBtn" aria-label="Om scenen" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
+      <button class="ibtn glass" id="hideBtn" aria-label="Skjul kontroller"><svg viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/></svg></button>
+    </div>
+    <figure class="dial glass" style="margin:0" aria-label="Solkompass">
+      <svg viewBox="-70 -70 140 140" id="dialSvg"></svg>
+      <small id="dialTxt">—</small>
+    </figure>
+  </div>
+</header>
+
+<aside class="panel glass ui" id="panel" hidden>
+  <h3>Akkurat nå</h3>
+  <dl id="panelDl"></dl>
+  <p>Scenen tegnes live i nettleseren. Himmel, skyer, lys og skygge regnes ut fra solens virkelige høyde og retning over Vågen. Fjellskyggene bruker en omtrentlig horisontlinje rundt Bryggen (Fløyen, Ulriken, Løvstakken). Landskap og bygninger er stilisert, ikke en nøyaktig terrengmodell.</p>
+</aside>
+
+<aside class="data glass ui" id="data" hidden aria-label="Soldata">
+  <h3>Sol og lys over Bryggen</h3>
+  <div class="sub" id="dSub">—</div>
+  <div class="race">
+    <h4>Bergen City Marathon <span>lør 24. april 2027 · start/mål Bryggen</span></h4>
+    <div class="rfacts" id="rfacts"></div>
+    <div class="rgoal"><label for="goal">Måltid maraton</label><input type="range" id="goal" min="130" max="300" step="1" value="210"><b id="goalOut">3:30 → 11:30</b></div>
+    <table class="ev pace" id="paceTab"></table>
+    <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="rbtn" id="goStart">Vis start 08:00</button><button class="rbtn" id="goFin">Vis min målgang</button><button class="rbtn" id="goHalf">Vis 12:00</button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <h4>Solhøyde mot fjellene <span>07:30–12:00</span></h4>
+  <svg class="ch" id="chAlt" aria-label="Solhøyde og terrenghorisont"></svg>
+  <div class="legend"><span><i style="background:#f5c76a"></i>Solhøyde</span><span><i style="background:#3d6a4e"></i>Fjellhorisont i solretningen</span><span><i style="background:rgba(245,199,106,.35)"></i>Direkte sol på Bryggen</span></div>
+  <h4>Innstråling <span>W/m², estimert for valgt vær</span></h4>
+  <svg class="ch" id="chIrr" aria-label="Innstråling"></svg>
+  <div class="legend"><span><i style="background:#e8eef5"></i>Horisontal flate</span><span><i style="background:#d9643f"></i>Bryggens fasade (SV)</span><span><i style="background:#7fa0d8"></i>Diffust</span></div>
+  <h4>Hendelser i dag <span id="evDay">—</span></h4>
+  <table class="ev" id="evTab"></table>
+  <h4>Året rundt <span id="yrLbl">—</span></h4>
+  <svg class="ch" id="chYear" aria-label="Daglengde og soltimer gjennom året"></svg>
+  <div class="legend"><span><i style="background:#8aa3b8"></i>Daglengde</span><span><i style="background:#f5c76a"></i>Mulig direkte sol på Bryggen</span><span><i style="background:#f7fafc"></i>Valgt dato</span></div>
+  <h4>Vær-scenario <span id="wxName">—</span></h4>
+  <div class="wxd" id="wxd"></div>
+  <p class="note2">Værverdiene er et illustrativt scenario, ikke målinger. Innstråling er en klarvær-modell (Haurwitz/Meinel) justert for skydekke og fjellskygge.</p>
+</aside>
+
+<section class="dock glass ui" aria-label="Tid på døgnet">
+  <div class="row">
+    <button class="play" id="playBtn" aria-label="Spill av time-lapse"><svg viewBox="0 0 14 14" id="playIco"><path d="M3 1.5v11l9-5.5z"/></svg></button>
+    <div class="seg speed glass" id="speedSeg" role="group" aria-label="Hastighet">
+      <button data-s="2" aria-pressed="false">2 min/s</button>
+      <button data-s="8" aria-pressed="true">8</button>
+      <button data-s="30" aria-pressed="false">30</button>
+    </div>
+    <button class="now" id="nowBtn" aria-pressed="true">Nå</button>
+    <span class="spacer"></span>
+    <span class="credit">Tidsvindu <b>07:30–12:00</b> · kurven viser solhøyden</span>
+  </div>
+  <div class="track" id="track">
+    <div class="alt"><svg id="altSvg" preserveAspectRatio="none" viewBox="0 0 270 14"></svg></div>
+    <div class="sky" id="skyTrack"></div>
+    <input type="range" id="slider" min="450" max="720" step="1" value="600" aria-label="Klokkeslett (norsk tid)">
+  </div>
+  <div class="labels" id="labels"></div>
+  <div class="foot"><span id="footDate">—</span><span>60,396° N · 5,322° Ø · blikk mot nordøst</span></div>
+</section>
+
+<script>
+{'use strict';
+// ===== Ephemeris (NOAA / Meeus-lite) =====
+const RAD=Math.PI/180,DEG=180/Math.PI;
+const julianDay=d=>d.getTime()/86400000+2440587.5;
+const norm360=x=>{x%=360;return x<0?x+360:x};
+const gmst=jd=>{const T=(jd-2451545)/36525;return norm360(280.46061837+360.98564736629*(jd-2451545)+0.000387933*T*T-T*T*T/38710000)};
+function eqToHor(ra,dec,jd,lat,lon){const H=(gmst(jd)+lon-ra)*RAD,d=dec*RAD,p=lat*RAD;
+  const alt=Math.asin(Math.sin(p)*Math.sin(d)+Math.cos(p)*Math.cos(d)*Math.cos(H));
+  const az=Math.atan2(-Math.sin(H)*Math.cos(d),Math.cos(p)*Math.sin(d)-Math.sin(p)*Math.cos(d)*Math.cos(H));
+  return {alt:alt*DEG,az:norm360(az*DEG)}}
+const refraction=a=>a<-1.9?0:1.02/Math.tan((a+10.3/(a+5.11))*RAD)/60;
+function sunEquatorial(jd){const T=(jd-2451545)/36525;
+  const L0=norm360(280.46646+T*(36000.76983+0.0003032*T)),M=357.52911+T*(35999.05029-0.0001537*T),Mr=M*RAD;
+  const C=Math.sin(Mr)*(1.914602-T*(0.004817+0.000014*T))+Math.sin(2*Mr)*(0.019993-0.000101*T)+Math.sin(3*Mr)*0.000289;
+  const om=125.04-1934.136*T,lambda=L0+C-0.00569-0.00478*Math.sin(om*RAD);
+  const eps0=23+(26+(21.448-T*(46.815+T*(0.00059-T*0.001813)))/60)/60,eps=(eps0+0.00256*Math.cos(om*RAD))*RAD;
+  return {ra:norm360(Math.atan2(Math.cos(eps)*Math.sin(lambda*RAD),Math.cos(lambda*RAD))*DEG),dec:Math.asin(Math.sin(eps)*Math.sin(lambda*RAD))*DEG}}
+function sunPosition(date,lat,lon){const jd=julianDay(date),s=sunEquatorial(jd),h=eqToHor(s.ra,s.dec,jd,lat,lon);
+  return {alt:h.alt,altApparent:h.alt+refraction(h.alt),az:h.az}}
+function sunCrossing(day0,lat,lon,target,rising){
+  const f=t=>sunPosition(new Date(t),lat,lon).alt-target,step=600000;let prev=f(day0);
+  for(let t=day0+step;t<=day0+86400000;t+=step){const cur=f(t);
+    if((rising&&prev<0&&cur>=0)||(!rising&&prev>0&&cur<=0)){let a=t-step,b=t;
+      for(let i=0;i<20;i++){const m=(a+b)/2;if((f(m)<0)===rising)a=m;else b=m}return new Date((a+b)/2)}prev=cur}
+  return null}
+
+// ===== Place, time, view =====
+const LAT=60.3958,LON=5.3221,TZ='Europe/Oslo';
+const HEADING=52,HFOV=72,W0=450,W1=720;          // blikk mot nordøst; tidsvindu 06–14
+// omtrentlig horisont sett fra kaien ved Bryggen (grader over horisont, etter asimut)
+const HORIZ=[[0,14,'Sandviksfjellet'],[30,18,'Sandviksfjellet'],[60,22,'Fløyen'],[95,20,'Fløyen'],[125,13,'Ulriken'],[150,8,'Ulriken'],[172,6,'Løvstakken'],[195,8,'Løvstakken'],[222,4,'Nordnes'],[250,1.5,'Nordnes'],[285,1,'Askøy'],[330,3,'Askøy'],[360,14,'Sandviksfjellet']];
+function horizonAt(az){az=norm360(az);for(let i=1;i<HORIZ.length;i++)if(az<=HORIZ[i][0]){const [a0,h0,n0]=HORIZ[i-1],[a1,h1,n1]=HORIZ[i],t=(az-a0)/(a1-a0);return {h:h0+(h1-h0)*t,name:t<.5?n0:n1}}return {h:14,name:'Sandviksfjellet'}}
+function tzParts(ms){const p=new Intl.DateTimeFormat('en-GB',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms));
+  const g=t=>+p.find(x=>x.type===t).value;return {y:g('year'),mo:g('month'),d:g('day'),h:g('hour')%24,mi:g('minute'),s:g('second')}}
+function tzOffsetMin(ms){const p=tzParts(ms);return (Date.UTC(p.y,p.mo-1,p.d,p.h,p.mi,p.s)-Math.floor(ms/1000)*1000)/60000}
+function dayStart(y,mo,d){const g=Date.UTC(y,mo-1,d,0,0);return g-tzOffsetMin(g+12*3600000)*60000}
+const todayParts=()=>tzParts(Date.now());
+const nowMinOslo=()=>{const p=tzParts(Date.now());return p.h*60+p.mi+p.s/60};
+const dip=0.0293*Math.sqrt(4);
+
+// ===== Weather =====
+const WX={
+  sol:{name:'Sol',cloud:.05,puffs:.55,deck:0,direct:1,rain:0,wind:.25,mist:0},
+  overskyet:{name:'Overskyet',cloud:.85,puffs:.5,deck:.92,direct:.1,rain:0,wind:.45,mist:.2},
+  bergen:{name:'Bergensvær',cloud:1,puffs:.7,deck:1,direct:.02,rain:1,wind:1,mist:.85}};
+
+// ===== helpers =====
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem('bgsun.'+k)}catch(e){return null}},set(k,v){try{localStorage.setItem('bgsun.'+k,v)}catch(e){}}};
+const pad=n=>String(n).padStart(2,'0');
+const hm=m=>{m=((Math.round(m)%1440)+1440)%1440;return `${pad(Math.floor(m/60))}:${pad(m%60)}`};
+const compass=az=>['N','NNØ','NØ','ØNØ','Ø','ØSØ','SØ','SSØ','S','SSV','SV','VSV','V','VNV','NV','NNV'][Math.round(az/22.5)%16];
+const DIR={N:'nord',NNØ:'nord',NØ:'nordøst',ØNØ:'øst',Ø:'øst',ØSØ:'øst',SØ:'sørøst',SSØ:'sør',S:'sør',SSV:'sør',SV:'sørvest',VSV:'vest',V:'vest',VNV:'vest',NV:'nordvest',NNV:'nord'};
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const smooth=(e0,e1,x)=>{const t=clamp((x-e0)/(e1-e0),0,1);return t*t*(3-2*t)};
+const lerp=(a,b,t)=>a+(b-a)*t;
+const mix=(c0,c1,t)=>c0.map((v,i)=>v+(c1[i]-v)*t);
+const lum=c=>.3*c[0]+.59*c[1]+.11*c[2];
+const desat=(c,t)=>{const l=lum(c);return c.map(v=>v+(l-v)*t)};
+function ramp(st,x){if(x<=st[0][0])return st[0][1].slice();for(let i=1;i<st.length;i++)if(x<=st[i][0]){const [a0,c0]=st[i-1],[a1,c1]=st[i];return mix(c0,c1,(x-a0)/(a1-a0))}return st[st.length-1][1].slice()}
+const rgb=(c,a=1)=>`rgba(${c.map(v=>Math.round(clamp(v,0,255))).join(',')},${a})`;
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const MONTHS=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
+const vec=(az,el)=>[Math.cos(el*RAD)*Math.sin(az*RAD),Math.cos(el*RAD)*Math.cos(az*RAD),Math.sin(el*RAD)];
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const relAz=az=>((az-HEADING+540)%360)-180;
+
+function statusFor(alt,m,az){const am=m<720;
+  if(alt>6)return ['Dagslys',`sol fra ${DIR[compass(az)]}`];
+  if(alt>-0.833-dip)return ['Gyllen time',am?`lav sol fra ${DIR[compass(az)]}`:`lav sol fra ${DIR[compass(az)]}`];
+  if(alt>-4)return [am?'Morgengry':'Etterglød',am?'solen er like under horisonten':'solen har nettopp gått ned'];
+  if(alt>-8)return ['Blåtimen','borgerlig skumring'];
+  if(alt>-12)return ['Nautisk skumring','siste lys over Fløyen'];
+  return ['Natt','lys fra Bryggen og Fjellsiden']}
+
+// ===== state =====
+const S={date:null,DAY0:0,EV:{},minute:600,live:true,playing:false,speed:8,panX:0,info:false,chrome:true,lastTs:0,lastCompose:-1,dirty:true,wx:'sol'};
+function setDate(y,mo,d){S.date={y,mo,d};S.DAY0=dayStart(y,mo,d);
+  const EV={};[['civilDawn',-6,true],['sunrise',-0.833-dip,true],['goldenEndAM',6,true],['goldenStart',6,false],['sunset',-0.833-dip,false],
+   ['blueStartAM',-8,true],['blueEndAM',-4,true]]
+   .forEach(([k,a,r])=>{const dd=sunCrossing(S.DAY0,LAT,LON,a,r);EV[k]=dd?(dd.getTime()-S.DAY0)/60000:null});
+  S.EV=EV;$('dateIn').value=`${y}-${pad(mo)}-${pad(d)}`;
+  $('footDate').textContent=`Solposisjoner for ${d}. ${MONTHS[mo-1]} ${y}`;
+  S.path=[];for(let m=0;m<=1440;m+=10){const p=sunPosition(minToDate(m),LAT,LON);S.path.push([m,p.altApparent,p.az])}
+  buildTrack();S.lastCompose=-1;S.dirty=true;$('raceBtn').setAttribute('aria-pressed',String(isRaceDay()));if(S.dataOpen)refreshData()}
+const minToDate=m=>new Date(S.DAY0+m*60000);
+
+// ===== World (1600 × 1000 units) =====
+const WW=1600,WH=1000,SHORE=648,MAXL=2400;
+function profile(pts,x,rough,seed){let i=0;while(i<pts.length-2&&x>pts[i+1][0])i++;
+  const [x0,y0]=pts[i],[x1,y1]=pts[i+1],t=clamp((x-x0)/(x1-x0),0,1),c=(1-Math.cos(t*Math.PI))/2;
+  return lerp(y0,y1,c)+rough*(Math.sin(x*.043+seed)*.6+Math.sin(x*.117+seed*2)*.3+Math.sin(x*.31+seed*3)*.15)}
+const BACK=[[0,250],[180,205],[380,250],[560,232],[760,200],[1000,150],[1220,130],[1420,150],[1600,185]];
+const HILL=[[0,430],[200,385],[420,330],[640,268],[860,226],[960,218],[1080,232],[1260,300],[1440,360],[1600,395]];
+const backY=x=>profile(BACK,x,5,1.3), hillY=x=>profile(HILL,x,3.5,4.1);
+
+let s=1,LW=0,LH=0,ds=1;      // s: layer scale (capped), ds: display scale
+const L={};
+function mk(w=LW,h=LH,sc=s){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.setTransform(sc,0,0,sc,0,0);return [c,g]}
+const BUCKETS=3;
+
+function buildLayers(){
+  const r=rng(90210);L.gables=[];L.wins=[];
+  let [c,g]=mk();L.back=c;
+  g.fillStyle='#55646c';g.beginPath();g.moveTo(0,WH);for(let x=0;x<=WW;x+=4)g.lineTo(x,backY(x));g.lineTo(WW,WH);g.fill();
+  for(let i=0;i<900;i++){const x=r()*WW,y=backY(x)+4+r()*160;g.fillStyle=`rgba(${60+r()*30|0},${80+r()*25|0},${70+r()*20|0},.35)`;g.fillRect(x,y,3+r()*5,2+r()*3)}
+  [c,g]=mk();L.hill=c;
+  const hg=g.createLinearGradient(0,200,0,640);hg.addColorStop(0,'#5b7457');hg.addColorStop(.55,'#4d6a4b');hg.addColorStop(1,'#5d6e55');
+  g.fillStyle=hg;g.beginPath();g.moveTo(0,WH);for(let x=0;x<=WW;x+=3)g.lineTo(x,hillY(x));g.lineTo(WW,WH);g.fill();
+  for(let i=0;i<4200;i++){const x=r()*WW,y=hillY(x)+2+Math.pow(r(),.8)*420;const k=r();
+    g.fillStyle=k<.55?`rgba(${35+r()*25|0},${62+r()*30|0},${40+r()*20|0},.55)`:k<.85?`rgba(${80+r()*30|0},${100+r()*30|0},${70+r()*20|0},.45)`:`rgba(150,120,70,.35)`;
+    g.beginPath();g.arc(x,y,1.5+r()*3.2,0,7);g.fill()}
+  g.strokeStyle='rgba(205,200,185,.55)';g.lineWidth=2.2;g.beginPath();g.moveTo(1235,612);g.bezierCurveTo(1150,520,1010,330,915,236);g.stroke();
+  g.fillStyle='#e9e3d4';g.fillRect(888,214,46,16);g.fillStyle='#7c3328';g.beginPath();g.moveTo(884,215);g.lineTo(911,203);g.lineTo(938,215);g.fill();
+  const HE=[];for(let k=0;k<BUCKETS;k++)HE.push(mk());L.hillE=HE.map(e=>e[0]);
+  const walls=['#ece6d8','#f2eee4','#e4d9bf','#d8c69a','#b5543d','#e9e1cf','#cfd4cf','#f0e7cf'];
+  const houses=[];
+  for(let i=0;i<620;i++){const x=r()*WW,top=Math.max(hillY(x)+(x>760&&x<1160?150:70),300),t=Math.pow(r(),1.6),y=lerp(600,top,t);houses.push([x,y,r()])}
+  houses.sort((a,b)=>a[1]-b[1]);
+  for(const [x,y,q] of houses){
+    const sc=lerp(.55,1,smooth(300,600,y)),w=(12+q*10)*sc,h=(8+q*6)*sc;
+    g.fillStyle=walls[(q*997|0)%walls.length];g.fillRect(x,y,w,h);
+    g.fillStyle=q>.5?'#3f3a38':'#5a3a30';g.beginPath();g.moveTo(x-1,y);g.lineTo(x+w/2,y-h*.55);g.lineTo(x+w+1,y);g.fill();
+    g.fillStyle='rgba(40,45,50,.55)';
+    const nw=Math.max(1,Math.round(w/6));if(q>.55)L.wins.push([x+w/2,y+h*.4,1]);for(let k=0;k<nw;k++){const wx=x+1.5*sc+k*(w-2*sc)/nw,wy=y+h*.32;g.fillRect(wx,wy,1.6*sc,2.2*sc);
+      if(r()<.62){const b=HE[(r()*BUCKETS)|0][1];b.fillStyle='rgba(255,196,120,1)';b.fillRect(wx,wy,1.6*sc,2.2*sc)}}}
+  [c,g]=mk();L.city=c;
+  const CE=[];for(let k=0;k<BUCKETS;k++)CE.push(mk());L.cityE=CE.map(e=>e[0]);
+  const win=(x,y,w,h,p=.55)=>{g.fillStyle='#2a2d33';g.fillRect(x,y,w,h);g.fillStyle='rgba(245,240,230,.9)';g.fillRect(x-.6,y-.6,w+1.2,.9);
+    if(r()<p){const b=CE[(r()*BUCKETS)|0][1];b.fillStyle='rgba(255,200,125,1)';b.fillRect(x,y,w,h)}};
+  for(let x=380;x<1300;x+=26+r()*20){const h=40+r()*40,w=30+r()*30,y=585-h;g.fillStyle=['#d9d2c2','#bfb7a6','#e6e0d2','#a99f8d'][(r()*4)|0];g.fillRect(x,y,w,h);
+    g.fillStyle='#3f3d3d';g.fillRect(x-1,y-4,w+2,4);for(let wy=y+6;wy<y+h-6;wy+=10)for(let wx=x+4;wx<x+w-4;wx+=8)win(wx,wy,3,5,.45)}
+  g.fillStyle='#a8a296';g.fillRect(250,452,120,180);g.fillStyle='#4e4a47';g.beginPath();g.moveTo(244,454);g.lineTo(310,388);g.lineTo(376,454);g.fill();
+  g.fillStyle='#958f84';g.fillRect(250,452,120,6);for(let i=0;i<4;i++){win(268+i*24,475,8,22,.2);win(268+i*24,525,8,22,.2)}
+  g.fillStyle='#b4ada0';g.fillRect(130,430,96,202);g.fillStyle='#9d968a';g.fillRect(130,430,96,8);
+  g.fillStyle='#3e3b3a';g.beginPath();g.moveTo(124,432);g.lineTo(150,392);g.lineTo(206,392);g.lineTo(232,432);g.fill();
+  g.fillStyle='#b4ada0';g.beginPath();g.moveTo(150,392);g.lineTo(178,350);g.lineTo(206,392);g.fill();
+  for(let i=0;i<3;i++)for(let j=0;j<4;j++)win(146+i*28,455+j*40,6,14,.15);
+  // Mariakirken bak Bryggen
+  for(const tx of [452,486]){g.fillStyle='#9c958a';g.fillRect(tx,470,26,120);g.fillStyle='#8a8378';g.fillRect(tx,470,26,4);
+    g.fillStyle='#34302e';g.beginPath();g.moveTo(tx-2,472);g.lineTo(tx+13,418);g.lineTo(tx+28,472);g.fill();g.fillStyle='#2a2d33';g.fillRect(tx+10,486,6,10)}
+  g.fillStyle='#a39c90';g.fillRect(478,500,10,90);
+  // Bryggen: [bredde, vegghøyde, farge, skilt]
+  const BRY=[[46,92,'#efe8da','GALLERI'],[52,104,'#d9a441','KAFÉ'],[48,98,'#a3301f','STRIKK'],[44,90,'#f0eadc',''],[56,110,'#c2492c','SUVENIR'],
+    [50,100,'#dcae4d','RESTAURANT'],[46,96,'#8c2a1e','PELS'],[52,106,'#ece4d2','BRYGGEN'],[48,94,'#b63b24','GULL'],[54,108,'#d69b3a','KAFÉ'],[46,92,'#f1ebde',''],[92,112,'#9b2f22','MUSEUM']];
+  const isLight=c=>parseInt(c.slice(1,3),16)>200&&parseInt(c.slice(3,5),16)>200;
+  let bx=420,bi=0;
+  for(const [w,wall,col,sign] of BRY){
+    const top=632-wall,gh=w*.78,light=isLight(col),trim=light?'#8d8478':'#f4efe4';
+    if(bi%4===3){g.fillStyle='#1d1917';g.fillRect(bx,560,3,72);bx+=3}             // almenning (smau)
+    g.fillStyle=col;g.fillRect(bx,top,w,wall);g.beginPath();g.moveTo(bx-1.5,top);g.lineTo(bx+w/2,top-gh);g.lineTo(bx+w+1.5,top);g.fill();
+    // stående panel
+    for(let lx=bx+1.3,k=0;lx<bx+w;lx+=2.6,k++){const yTop=top-Math.max(0,gh*(1-Math.abs((lx-bx)/w*2-1)));g.fillStyle=`rgba(0,0,0,${k%2?.05:.11})`;g.fillRect(lx,yTop,.7,632-yTop)}
+    const gr=g.createLinearGradient(0,top,0,632);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(30,20,10,.16)');g.fillStyle=gr;g.fillRect(bx,top,w,wall);
+    // utkragede etasjer: skyggelinjer
+    const fl=Math.floor((wall-30)/21);for(let j=1;j<=fl;j++){const y=632-30-(j-1)*21;g.fillStyle='rgba(0,0,0,.22)';g.fillRect(bx,y,w,2.2);g.fillStyle='rgba(255,255,255,.10)';g.fillRect(bx,y-1,w,1)}
+    // vindskier og takkant
+    g.strokeStyle='#26211f';g.lineWidth=2.6;g.beginPath();g.moveTo(bx-2,top+1);g.lineTo(bx+w/2,top-gh-1);g.lineTo(bx+w+2,top+1);g.stroke();
+    g.strokeStyle=trim;g.lineWidth=1.2;g.beginPath();g.moveTo(bx-.5,top+2);g.lineTo(bx+w/2,top-gh+1.5);g.lineTo(bx+w+.5,top+2);g.stroke();
+    g.fillStyle=trim;g.fillRect(bx,top,1.2,wall);g.fillRect(bx+w-1.2,top,1.2,wall);
+    // vinduer med sprosser
+    const nw=w>80?5:w>50?3:2;
+    const winF=(x,y,ww,hh,p)=>{g.fillStyle=light?'#7a7268':'#f6f2ea';g.fillRect(x-1,y-1,ww+2,hh+2);g.fillStyle='#2b3038';g.fillRect(x,y,ww,hh);
+      const rg=g.createLinearGradient(x,y,x+ww,y+hh);rg.addColorStop(0,'rgba(170,190,210,.35)');rg.addColorStop(.5,'rgba(170,190,210,0)');g.fillStyle=rg;g.fillRect(x,y,ww,hh);
+      g.fillStyle=light?'#7a7268':'#f6f2ea';g.fillRect(x+ww/2-.4,y,.8,hh);g.fillRect(x,y+hh*.45,ww,.8);
+      if(r()<p){const b=CE[(r()*BUCKETS)|0][1];b.fillStyle='rgba(255,200,125,1)';b.fillRect(x,y,ww,hh)}};
+    for(let j=1;j<=fl;j++){const y=632-30-(j-1)*21-15;for(let i=0;i<nw;i++){winF(bx+w*(i+.5)/nw-3,y,6,10,.45);if(r()<.5)L.wins.push([bx+w*(i+.5)/nw,y+3,0])}}
+    // gavl: loftsluke, lite vindu, heisebjelke med trinse
+    const gy=top-gh*.42;g.fillStyle=light?'#7a7268':'#f6f2ea';g.fillRect(bx+w/2-4.5,gy-1,9,13);g.fillStyle='#3a2c24';g.fillRect(bx+w/2-3.5,gy,7,11);
+    g.fillStyle='rgba(0,0,0,.25)';g.fillRect(bx+w/2-.3,gy,.6,11);
+    winF(bx+w/2-2,top-gh*.7,4,5,.3);
+    g.fillStyle='#2a201b';g.fillRect(bx+w/2-1.6,top-gh*.83,3.2,6);g.fillRect(bx+w/2-1,top-gh*.83+6,2,2);
+    g.strokeStyle='rgba(30,25,20,.7)';g.lineWidth=.5;g.beginPath();g.moveTo(bx+w/2,top-gh*.83+8);g.lineTo(bx+w/2,gy-1);g.stroke();
+    // butikk på gateplan
+    g.fillStyle='#2b2421';g.fillRect(bx+2,606,w-4,26);
+    const sw=(w-12)/2;g.fillStyle='#3d4148';g.fillRect(bx+4,610,sw,17);g.fillRect(bx+w-4-sw,610,sw,17);
+    g.fillStyle='#1b1714';g.fillRect(bx+w/2-3,612,6,20);
+    {const b=CE[(r()*BUCKETS)|0][1];b.fillStyle='rgba(255,214,150,1)';b.fillRect(bx+4,610,sw,17);b.fillRect(bx+w-4-sw,610,sw,17)}
+    if(sign){g.fillStyle='#24211f';g.fillRect(bx+w/2-Math.min(w*.4,sign.length*2.4),600,Math.min(w*.8,sign.length*4.8),6.5);
+      g.fillStyle='#efe6cf';g.font='600 4.6px "Archivo",Arial';g.textAlign='center';g.textBaseline='middle';g.fillText(sign,bx+w/2,603.4,w*.78)}
+    if(bi%3===1)L.gables.push([bx+w/2,top-gh]);
+    bx+=w;bi++}
+  for(let x=Math.max(1060,bx);x<WW;){const w=50+r()*45,h=95+r()*55,y=632-h;g.fillStyle=['#ece7dc','#c9b99c','#e2d6bd','#b9a891','#f2efe7','#9fa6a4'][(r()*6)|0];g.fillRect(x,y,w,h);
+    g.fillStyle='#454241';g.fillRect(x-1,y-6,w+2,6);if(r()<.4){g.beginPath();g.moveTo(x,y-6);g.lineTo(x+w/2,y-30);g.lineTo(x+w,y-6);g.fill()}
+    for(let wy=y+10;wy<620;wy+=17)for(let wx=x+6;wx<x+w-8;wx+=12)win(wx,wy,5,9,.5);x+=w+1}
+  for(let x=0;x<130;x+=40){const h=70+r()*40;g.fillStyle='#d6cfbf';g.fillRect(x,632-h,40,h);for(let wy=640-h;wy<620;wy+=16)for(let wx=x+5;wx<x+34;wx+=10)win(wx,wy,4,8,.5)}
+  g.fillStyle='#cfc8b8';g.fillRect(370,560,50,72);for(let wy=568;wy<620;wy+=16)for(let wx=376;wx<414;wx+=10)win(wx,wy,4,8,.4);
+  g.fillStyle='#55575a';g.fillRect(0,632,WW,14);g.fillStyle='#3b3c3f';g.fillRect(0,644,WW,4);
+  const boat=(x,w,mast,hull)=>{g.fillStyle=hull;g.beginPath();g.moveTo(x,648);g.lineTo(x+w,648);g.lineTo(x+w-8,662);g.lineTo(x+6,662);g.fill();
+    g.fillStyle='#e9e5dc';g.fillRect(x+w*.3,640,w*.35,8);if(mast){g.strokeStyle='#d8d4cc';g.lineWidth=1.3;g.beginPath();g.moveTo(x+w*.45,640);g.lineTo(x+w*.45,640-mast);g.stroke();
+    g.lineWidth=.6;g.beginPath();g.moveTo(x+w*.45,640-mast);g.lineTo(x+2,648);g.moveTo(x+w*.45,640-mast);g.lineTo(x+w-2,648);g.stroke()}};
+  boat(560,70,95,'#f2efe8');boat(760,88,120,'#23314a');boat(1180,64,80,'#f2efe8');boat(1330,110,0,'#7b2a24');
+  const [lc,lg]=mk();L.lamps=lc;
+  for(let x=70;x<WW;x+=92){g.fillStyle='#25272a';g.fillRect(x-1,602,2,32);g.fillRect(x-4,600,8,3);
+    const gr=lg.createRadialGradient(x,604,0,x,604,22);gr.addColorStop(0,'rgba(255,214,150,1)');gr.addColorStop(.15,'rgba(255,190,110,.65)');gr.addColorStop(1,'rgba(255,170,90,0)');
+    lg.fillStyle=gr;lg.fillRect(x-24,580,48,48)}
+  const R0=rng(1847);L.stars=[];for(let i=0;i<260;i++)L.stars.push([R0()*WW,R0()*380,R0()*1.2+.3,R0()]);
+  buildClouds();
+}
+
+// ----- clouds: tileable masks at half scale -----
+const TW=WW*2,TH=460;
+function buildClouds(){
+  const cs=s*.5,r=rng(5150);
+  const mkC=()=>mk(Math.ceil(TW*cs),Math.ceil(TH*cs),cs);
+  const blob=(g,x,y,rx,ry,a)=>{for(const ox of [-TW,0,TW]){const gr=g.createRadialGradient(x+ox,y,0,x+ox,y,rx);gr.addColorStop(0,`rgba(255,255,255,${a})`);gr.addColorStop(.6,`rgba(255,255,255,${a*.55})`);gr.addColorStop(1,'rgba(255,255,255,0)');
+    g.save();g.translate(x+ox,y);g.scale(1,ry/rx);g.translate(-(x+ox),-y);g.fillStyle=gr;g.fillRect(x+ox-rx,y-rx,rx*2,rx*2);g.restore()}};
+  let [c,g]=mkC();L.puffs=c;
+  for(let k=0;k<14;k++){const cx=r()*TW,cy=110+r()*170,sz=45+r()*70;for(let i=0;i<16;i++)blob(g,cx+(r()-.5)*sz*3,cy+(r()-.7)*sz*.8,sz*(.45+r()*.6),sz*(.35+r()*.35),.7)}
+  [c,g]=mkC();L.deck=c;
+  for(let i=0;i<260;i++)blob(g,r()*TW,r()*TH,80+r()*170,35+r()*60,.32+r()*.25);
+  g.setTransform(1,0,0,1,0,0);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(0,0,c.width,c.height);
+  [c,g]=mkC();L.mist=c;
+  for(let i=0;i<120;i++)blob(g,r()*TW,150+r()*230,90+r()*160,30+r()*45,.35+r()*.3);
+  g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='destination-in';
+  const vg=g.createLinearGradient(0,0,0,c.height);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(.35,'rgba(0,0,0,1)');vg.addColorStop(.75,'rgba(0,0,0,.9)');vg.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle=vg;g.fillRect(0,0,c.width,c.height);g.globalCompositeOperation='source-over';
+  for(const k of ['puffs','deck','mist']){const [tc,tg]=mkC();L[k+'T']=tc}
+}
+function tintClouds(Lt){
+  const w=WX[S.wx];
+  const base=desat(mix(Lt.hor,Lt.amb.map(v=>v*1.25),.5),.6);
+  const glow=[70,40,18].map(v=>v*Lt.lightsOn*smooth(-3,-10,Lt.alt)*w.cloud);
+  const top=base.map((v,i)=>v*(1.08-.25*w.rain)+glow[i]*.5),bot=base.map((v,i)=>v*(.78-.3*w.rain)+glow[i]);
+  for(const k of ['puffs','deck','mist']){const t=L[k+'T'],g=t.getContext('2d');g.setTransform(1,0,0,1,0,0);g.globalCompositeOperation='source-over';g.clearRect(0,0,t.width,t.height);
+    g.drawImage(L[k],0,0);g.globalCompositeOperation='source-in';
+    const gr=g.createLinearGradient(0,0,0,t.height);gr.addColorStop(0,rgb(k==='puffs'?top.map(v=>v*1.12):top));gr.addColorStop(1,rgb(k==='mist'?mix(top,bot,.4):bot));g.fillStyle=gr;g.fillRect(0,0,t.width,t.height);
+    g.globalCompositeOperation='source-over'}}
+
+// ===== Lighting =====
+// lysrelevante normaler og høyde (0 = kai, 1 = fjelltopp) per lag
+const NRM={back:x=>({az:lerp(285,192,x/WW),el:64,h:()=>1}),
+  hill:x=>({az:lerp(292,198,x/WW),el:52,h:y=>clamp((640-y)/(640-hillY(x)),0,1)}),
+  city:x=>({az:232,el:0,h:y=>clamp((632-y)/900,0,.2)})};
+function lighting(alt,az){
+  const w=WX[S.wx],sun=vec(az,alt),hz=horizonAt(az);
+  const sunI=smooth(-1,3,alt)*w.direct;
+  const sunCol=ramp([[-1,[255,95,50]],[1,[255,130,70]],[4,[255,175,110]],[9,[255,215,170]],[20,[255,242,225]]],alt);
+  let amb=ramp([[-18,[2,3,6]],[-12,[7,9,18]],[-8,[18,23,42]],[-4,[48,50,76]],[0,[98,90,104]],[5,[150,152,166]],[15,[168,178,194]],[40,[186,196,212]]],alt);
+  amb=desat(amb,.7*w.cloud).map(v=>v*(lerp(.68,1,clamp(w.cloud*1.2,0,1)*smooth(-2,4,alt)+(1-smooth(-2,4,alt)))+.1*w.cloud-.28*w.rain));
+  const lightsOn=smooth(3+5*w.cloud,-5,alt);
+  let zen=ramp([[-18,[2,3,7]],[-12,[5,9,20]],[-8,[13,21,48]],[-4,[40,58,110]],[0,[70,100,160]],[6,[86,130,196]],[20,[74,128,204]]],alt);
+  let hor=ramp([[-18,[6,7,12]],[-12,[14,17,30]],[-8,[40,42,72]],[-4,[150,120,150]],[-1,[226,160,140]],[2,[236,190,160]],[8,[196,214,228]],[30,[182,208,232]]],alt);
+  zen=desat(zen,.85*w.cloud).map(v=>v*(1-.3*w.rain));hor=desat(hor,.75*w.cloud).map(v=>v*(1-.25*w.rain));
+  const shadowAt=h=>smooth(hz.h*(1-.88*h)-.8,hz.h*(1-.88*h)+.8,alt);
+  const FX=S.fx&&w.direct>.5,gold=FX?mix(sunCol,[255,196,110],.35):sunCol,ambK=(FX?lerp(.8,.42,smooth(0,6,alt)):.85)*(1-.18*w.rain),OV=FX?2.0:1.35;
+  const directFn=(n,h)=>{const d=dot(vec(n.az,n.el),sun);return (FX?clamp((d+.55)/1.55,0,1):Math.max(0,d))*sunI*shadowAt(h)};
+  const lightFn=(n,h)=>{const nd=directFn(n,h);return amb.map((a,i)=>a*ambK+gold[i]*nd*OV)};
+  const sunOnly=(n,h)=>{const nd=directFn(n,h);return gold.map(v=>v*nd*1.15)};
+  const bryggenSun=Math.max(0,dot(vec(232,0),sun))*smooth(-1,3,alt)*shadowAt(.03);
+  return {alt,az,sun,sunI,sunCol,gold,amb,lightsOn,zen,hor,hz,shadowAt,lightFn,sunOnly,directFn,bryggenSun,w,FX}}
+// grovt lyskart (64×40) som skaleres opp og multipliseres med laget
+const LMW=64,LMH=40,LM={};
+for(const k of ['back','hill','city','backS','hillS','cityS']){const c=document.createElement('canvas');c.width=LMW;c.height=LMH;LM[k]=c}
+function buildLightmap(k,Lt,sunOnly){const c=LM[k+(sunOnly?'S':'')],g=c.getContext('2d'),im=g.createImageData(LMW,LMH),d=im.data;
+  for(let j=0;j<LMH;j++)for(let i=0;i<LMW;i++){const x=(i+.5)/LMW*WW,y=(j+.5)/LMH*WH,n=NRM[k](x),col=sunOnly?Lt.sunOnly(n,n.h(y)):Lt.lightFn(n,n.h(y));
+    let extra=k==='city'&&!sunOnly?[10,7,3].map(v=>v*Lt.lightsOn):[0,0,0];const o=(j*LMW+i)*4;
+    d[o]=clamp(col[0]+extra[0],0,255);d[o+1]=clamp(col[1]+extra[1],0,255);d[o+2]=clamp(col[2]+extra[2],0,255);d[o+3]=255}
+  g.putImageData(im,0,0);return c}
+
+// ===== Overdrevet sollys: ekstra høylys og glød på solbelyste flater =====
+const GLOW=document.createElement('canvas'),gw=GLOW.getContext('2d');
+function sunPass(layer,lm,a){
+  tc.setTransform(1,0,0,1,0,0);tc.globalCompositeOperation='source-over';tc.clearRect(0,0,LW,LH);
+  tc.drawImage(layer,0,0);tc.globalCompositeOperation='multiply';tc.drawImage(lm,0,0,LW,LH);
+  tc.globalCompositeOperation='destination-in';tc.drawImage(layer,0,0);tc.globalCompositeOperation='source-over';
+  fg.globalCompositeOperation='lighter';fg.globalAlpha=a;fg.drawImage(TMP,0,0);fg.globalAlpha=1;fg.globalCompositeOperation='source-over';
+  gw.globalCompositeOperation='lighter';gw.drawImage(TMP,0,0,GLOW.width,GLOW.height)}
+// ===== Compose static parts: BG (himmel) + FG (landskap) =====
+const BG=document.createElement('canvas'),bg=BG.getContext('2d');
+const FG=document.createElement('canvas'),fg=FG.getContext('2d');
+const SC=document.createElement('canvas'),sc=SC.getContext('2d');
+const TMP=document.createElement('canvas'),tc=TMP.getContext('2d');
+function lit(layer,lm,haze,hazeA){
+  tc.setTransform(1,0,0,1,0,0);tc.globalCompositeOperation='source-over';tc.clearRect(0,0,LW,LH);
+  tc.drawImage(layer,0,0);tc.globalCompositeOperation='multiply';tc.imageSmoothingEnabled=true;tc.imageSmoothingQuality='high';tc.drawImage(lm,0,0,LW,LH);
+  tc.globalCompositeOperation='destination-in';tc.drawImage(layer,0,0);
+  if(hazeA>0){tc.globalCompositeOperation='source-atop';tc.fillStyle=rgb(haze,hazeA);tc.fillRect(0,0,LW,LH)}
+  tc.globalCompositeOperation='source-over';fg.drawImage(TMP,0,0)}
+const sunScreenX=rel=>WW*(.5+Math.tan(rel*RAD)/Math.tan(HFOV/2*RAD)/2);
+function drawSky(Lt){
+  const g=bg;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,LW,LH);g.setTransform(s,0,0,s,0,0);
+  const gr=g.createLinearGradient(0,0,0,SHORE);gr.addColorStop(0,rgb(Lt.zen));gr.addColorStop(.75,rgb(mix(Lt.zen,Lt.hor,.7)));gr.addColorStop(1,rgb(Lt.hor));
+  g.fillStyle=gr;g.fillRect(0,0,WW,SHORE+2);
+  const ppd=WW/HFOV,rel=relAz(Lt.az),clear=1-Lt.w.cloud;
+  const gA=(Lt.alt>-10?smooth(-10,-2,Lt.alt)*(1-smooth(8,25,Lt.alt)):0)*(.35+.65*clear);
+  if(gA>0){const sx=Math.abs(rel)<85?sunScreenX(rel):(rel>0?WW*1.5:-WW*.5),sy=SHORE-Lt.alt*ppd;
+    const gc=ramp([[-8,[120,90,150]],[-3,[240,120,80]],[1,[255,160,90]],[6,[255,215,160]]],Lt.alt);
+    const rg=g.createRadialGradient(sx,sy,0,sx,sy,WW*1.1);rg.addColorStop(0,rgb(gc,.85*gA));rg.addColorStop(.4,rgb(gc,.32*gA));rg.addColorStop(1,rgb(gc,0));
+    g.fillStyle=rg;g.fillRect(0,0,WW,SHORE)}
+  if(Math.abs(rel)>70&&Lt.alt<2&&Lt.alt>-8&&clear>.3){const a=smooth(-8,-3,Lt.alt)*(1-smooth(-.5,2,Lt.alt))*smooth(70,120,Math.abs(rel))*clear;
+    const vb=g.createLinearGradient(0,120,0,SHORE);vb.addColorStop(0,'rgba(220,150,170,0)');vb.addColorStop(.55,`rgba(226,156,170,${.55*a})`);vb.addColorStop(.8,`rgba(120,110,160,${.5*a})`);vb.addColorStop(1,`rgba(70,80,130,${.4*a})`);
+    g.fillStyle=vb;g.fillRect(0,0,WW,SHORE)}
+  const cg=Lt.lightsOn*smooth(-4,-12,Lt.alt);if(cg>0){const g2=g.createLinearGradient(0,0,0,SHORE);g2.addColorStop(0,'rgba(60,50,60,0)');g2.addColorStop(.3,`rgba(110,80,70,${.35*cg*(1+Lt.w.cloud)})`);g2.addColorStop(1,`rgba(190,120,70,${.6*cg})`);g.fillStyle=g2;g.fillRect(0,0,WW,SHORE)}
+  const st=smooth(-7,-14,Lt.alt)*clear;if(st>0){g.fillStyle='#fff';for(const [x,y,r,k] of L.stars){g.globalAlpha=st*(.35+.65*k)*(1-y/520);g.beginPath();g.arc(x,y,r,0,7);g.fill()}g.globalAlpha=1}
+  if(Math.abs(rel)<HFOV/2+3&&Lt.alt>-1&&clear>.5){const sx=sunScreenX(rel),sy=SHORE-Lt.alt*ppd;
+    const sg=g.createRadialGradient(sx,sy,0,sx,sy,70);sg.addColorStop(0,rgb(Lt.sunCol,1));sg.addColorStop(.12,rgb(Lt.sunCol,.9));sg.addColorStop(.3,rgb(Lt.sunCol,.25));sg.addColorStop(1,rgb(Lt.sunCol,0));
+    g.fillStyle=sg;g.fillRect(sx-70,sy-70,140,140)}}
+function compose(){
+  const m=S.minute,sp=sunPosition(minToDate(m),LAT,LON),Lt=lighting(sp.altApparent,sp.az);S.Lt=Lt;S.sp=sp;
+  drawSky(Lt);tintClouds(Lt);
+  fg.setTransform(1,0,0,1,0,0);fg.clearRect(0,0,LW,LH);
+  const hzA=.26*(1-.7*smooth(-4,-12,Lt.alt))+.45*Lt.w.cloud+.15*Lt.w.rain;
+  const FXon=Lt.FX&&Lt.sunI>.02;GLOW.width=Math.max(1,LW>>3);GLOW.height=Math.max(1,LH>>3);gw.clearRect(0,0,GLOW.width,GLOW.height);
+  lit(L.back,buildLightmap('back',Lt),Lt.hor,clamp(hzA,0,.9));
+  if(FXon)sunPass(L.back,buildLightmap('back',Lt,1),.15);
+  lit(L.hill,buildLightmap('hill',Lt),Lt.hor,.12+.18*Lt.w.rain);
+  if(FXon)sunPass(L.hill,buildLightmap('hill',Lt,1),.28*(1-.6*smooth(15,40,Lt.alt)));
+  fg.globalCompositeOperation='lighter';
+  for(let k=0;k<BUCKETS;k++){const a=clamp(Lt.lightsOn*BUCKETS-k,0,1);if(a>0){fg.globalAlpha=a*.95;fg.drawImage(L.hillE[k],0,0)}}
+  fg.globalAlpha=1;fg.globalCompositeOperation='source-over';
+  drawFunicular(m,Lt);
+  lit(L.city,buildLightmap('city',Lt),Lt.hor,.03+.08*Lt.w.rain);
+  if(FXon){sunPass(L.city,buildLightmap('city',Lt,1),.38*(1-.5*smooth(15,40,Lt.alt)));
+    fg.globalCompositeOperation='lighter';fg.imageSmoothingEnabled=true;fg.imageSmoothingQuality='high';fg.globalAlpha=.6*(1-.5*smooth(15,40,Lt.alt));fg.drawImage(GLOW,0,0,LW,LH);fg.globalAlpha=1;fg.globalCompositeOperation='source-over'}
+  // vindusglimt der solen treffer
+  S.glints=[];if(FXon)for(const [x,y,kind] of L.wins){const n=kind?NRM.hill(x):NRM.city(x),h=kind?NRM.hill(x).h(y):.05,d=Lt.directFn(n,h);if(d>.08)S.glints.push([x,y,d,(x*7.31+y*3.7)%6.28])}
+  fg.globalCompositeOperation='lighter';
+  for(let k=0;k<BUCKETS;k++){const a=clamp(Lt.lightsOn*BUCKETS-k,0,1);if(a>0){fg.globalAlpha=a;fg.drawImage(L.cityE[k],0,0)}}
+  if(Lt.lightsOn>0){fg.globalAlpha=Lt.lightsOn;fg.drawImage(L.lamps,0,0)}
+  fg.globalAlpha=1;
+  // varm side-vask fra solens retning: gjør lysretningen tydelig
+  const wash=Lt.sunI*(1-smooth(12,35,Lt.alt));
+  if(wash>.01){const rel=relAz(Lt.az),side=Math.abs(rel)<HFOV/2?sunScreenX(rel)/WW:(rel>0?1.15:-.15);
+    fg.globalCompositeOperation='source-atop';fg.setTransform(s,0,0,s,0,0);
+    const lg=fg.createLinearGradient(side<.5?0:WW,0,side<.5?WW:0,0);lg.addColorStop(0,rgb(Lt.sunCol,.16*wash));lg.addColorStop(.55,rgb(Lt.sunCol,.04*wash));lg.addColorStop(1,'rgba(40,60,110,'+(.08*wash)+')');
+    fg.fillStyle=lg;fg.fillRect(0,0,WW,WH);fg.setTransform(1,0,0,1,0,0)}
+  fg.globalCompositeOperation='source-over';
+  S.flagLight=Lt.lightFn(NRM.city(700),.18).map(v=>clamp(v/235,0,1.1));S.gullOn=smooth(-4,2,Lt.alt);
+  // motlys: når solen står bak fjellet (øst), gløder fjellkammen
+  const relS=relAz(Lt.az),back=Lt.sunI*smooth(-1,2,Lt.alt)*(1-smooth(25,45,Lt.alt))*Math.max(0,Math.cos((Lt.az-80)*RAD));
+  if(back>.03){fg.setTransform(s,0,0,s,0,0);fg.globalCompositeOperation='lighter';fg.lineJoin='round';
+    const cx=Math.abs(relS)<HFOV/2?sunScreenX(relS):(relS>0?WW*1.2:-WW*.2);
+    for(const [fn,wid,a] of [[backY,10,.18],[backY,3,.5],[hillY,8,.12],[hillY,2.5,.35]]){
+      const lg=fg.createLinearGradient(0,0,WW,0);for(let i=0;i<=10;i++){const x=i/10*WW,f=Math.exp(-Math.pow((x-cx)/(WW*.55),2));lg.addColorStop(i/10,rgb(Lt.sunCol,a*back*f))}
+      fg.strokeStyle=lg;fg.lineWidth=wid;fg.beginPath();for(let x=0;x<=WW;x+=6){const y=fn(x)+wid*.35;x?fg.lineTo(x,y):fg.moveTo(x,y)}fg.stroke()}
+    fg.setTransform(1,0,0,1,0,0);fg.globalCompositeOperation='source-over'}}
+function drawFunicular(m,Lt){
+  if(m<450||m>1386)return;const ph=(m%15)/6;let p=ph<=1?ph:(ph<1.25?1:null);if(p==null)return;
+  const pt=t=>{const a=[1235,612],b=[1150,520],c=[1010,330],d=[915,236],u=1-t;return [u*u*u*a[0]+3*u*u*t*b[0]+3*u*t*t*c[0]+t*t*t*d[0],u*u*u*a[1]+3*u*u*t*b[1]+3*u*t*t*c[1]+t*t*t*d[1]]};
+  fg.setTransform(s,0,0,s,0,0);const lc=Lt.lightFn(NRM.hill(1000),.5);
+  for(const t of [p,1-p]){const [x,y]=pt(clamp(t,0,1));fg.fillStyle=rgb([60,95,150].map((v,i)=>v*lc[i]/200));fg.fillRect(x-5,y-4,10,6);
+    if(Lt.lightsOn>.1){fg.fillStyle=`rgba(255,220,160,${Lt.lightsOn})`;fg.fillRect(x-4,y-3,8,2)}}
+  fg.setTransform(1,0,0,1,0,0)}
+
+// ===== Per frame: sky + drifting clouds + landscape + mist → SC, then display with reflection and rain =====
+const SHD=document.createElement('canvas'),shd=SHD.getContext('2d');
+function buildFrame(t){
+  if(SHD.width!==Math.ceil(LW/4)){SHD.width=Math.ceil(LW/4);SHD.height=Math.ceil(LH/4)}
+  const w=WX[S.wx],Lt=S.Lt;sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,LW,LH);sc.drawImage(BG,0,0);
+  const ct=S.cloudT||0,drift=(ct*(18+w.wind*40))%TW,cw=L.deckT.width,ch=L.deckT.height,k=s/(s*.5);
+  const layer=(img,a,off,y0)=>{if(a<=0)return;sc.globalAlpha=a;const xo=-(off%TW)*s;for(const x of [xo,xo+TW*s])sc.drawImage(img,0,0,cw,ch,x,y0*s,cw*k,ch*k);sc.globalAlpha=1};
+  layer(L.deckT,w.deck,drift*.6,-10);
+  const pa=w.puffs*(Lt&&Lt.alt<-10&&!w.cloud?.4:1);
+  // to lag med skyer som driver forbi over fjellet (parallakse)
+  if(pa>0){sc.globalAlpha=pa*.55;const xo2=-((drift*.45+900)%TW)*s;for(const x of [xo2,xo2+TW*s])sc.drawImage(L.puffsT,0,0,cw,ch,x,-70*s,cw*k*.7,ch*k*.7);sc.globalAlpha=1}
+  layer(L.puffsT,Math.min(1,pa*1.6),drift,-40);
+  sc.drawImage(FG,0,0);
+  // skyskygger som glir over Fløyen og byen
+  if(pa>0&&!w.rain&&Lt&&Lt.sunI>.05){const sw=SHD.width,sh=SHD.height,q=sw/LW;shd.globalCompositeOperation='source-over';shd.clearRect(0,0,sw,sh);
+    const xo=-((drift*1.0+260)%TW)*s*q;for(const x of [xo,xo+TW*s*q])shd.drawImage(L.puffs,0,0,L.puffs.width,L.puffs.height,x,170*s*q,cw*k*q*1.15,ch*k*q*1.3);
+    shd.globalCompositeOperation='source-in';shd.fillStyle='rgba(10,16,30,1)';shd.fillRect(0,0,sw,sh);
+    shd.globalCompositeOperation='destination-in';shd.drawImage(FG,0,0,sw,sh);
+    sc.globalAlpha=.42*Lt.sunI*(Lt.FX?1:.7);sc.drawImage(SHD,0,0,LW,LH);sc.globalAlpha=1}
+  drawRace(t);drawRays(t);drawFlags(t);drawGulls(t);drawGlints(t);
+  layer(L.mistT,w.mist,drift*1.4,0);
+  if(w.rain){sc.globalAlpha=.18*w.rain;sc.fillStyle=rgb(Lt?Lt.hor:[90,95,100]);sc.fillRect(0,0,LW,SHORE*s);sc.globalAlpha=1}}
+// ===== Startområdet for Bergen City Marathon på Bryggen =====
+const ARCH={x:990,w:116,h:74};
+const WAVES=[[480,170],[570,150],[600,150]];
+const corralBusy=m=>WAVES.some(([w])=>m>w-34&&m<w+7),nearStart=m=>WAVES.some(([w])=>Math.abs(m-w)<6);
+const CROWD=(()=>{const r=rng(4242),shirts=['#e4412b','#f2c230','#2f7fd6','#1fae7a','#f7fafc','#ff6fa8','#7a4fd1','#ff8a1f','#1d1d1f','#3ac0e0','#c8f03c'],skin=['#f0c7a0','#d9a67a','#a8714a','#6e4428','#f5d5b8'];
+  const run=[],spec=[],fin=[];
+  // tre store startpuljer: 08:00, 09:30, 10:00
+  for(const [w0,n] of WAVES)for(let i=0;i<n;i++){const x0=ARCH.x+22+Math.pow(r(),.7)*370,y=633+r()*9,go=w0+(x0-ARCH.x)/560*9+r()*.6;
+    run.push({x0,y,c:shirts[(r()*shirts.length)|0],sk:skin[(r()*skin.length)|0],ph:r()*6.3,go,ap:w0-32+Math.pow(r(),.6)*26,v:150+r()*70,h:14+r()*2.4})}
+  for(let i=0;i<620;i++){const left=r()<.25,back=!left&&r()<.4,x=left?140+r()*270:430+r()*1100;spec.push({th:r(),back,x,y:back?633+r()*6:644+r()*3.4,c:shirts[(r()*shirts.length)|0],sk:skin[(r()*skin.length)|0],ph:r()*6.3,h:14+r()*2.6,cheer:r()<.35,umb:r()<.12})}
+  for(let i=0;i<340;i++){const f=620+100*Math.sqrt(r());fin.push({f,y:634+r()*7,c:shirts[(r()*shirts.length)|0],sk:skin[(r()*skin.length)|0],ph:r()*6.3,h:14+r()*2.2})}
+  fin.forEach((p,i)=>{p.sx=ARCH.x-12-((i*37.3)%390);p.sy=633+((i*5.7)%8)});
+  spec.sort((a,b)=>a.y-b.y);return {run,spec,fin}})();
+const crowdFrac=m=>.06+.94*Math.pow(clamp((m-475)/(720-475),0,1),1.15);
+function person(g,x,y,h,c,sk,lf,pose,ph,t){ // y = føtter
+  const T=v=>rgb(v.map((q,i)=>q*lf[i])),hex=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+  const shirt=T(hex(c)),skin=T(hex(sk)),pants=T([38,40,48]),k=h/13;
+  let sw=0,bob=0;if(pose==='run'){sw=Math.sin(t*9+ph);bob=Math.abs(Math.cos(t*9+ph))*.8}else if(pose==='idle'){bob=Math.sin(t*1.5+ph)*.25}
+  const hip=y-6*k-bob;g.strokeStyle=pants;g.lineWidth=1.5*k;g.lineCap='round';g.beginPath();
+  g.moveTo(x,hip);g.lineTo(x+sw*2.4*k,y-bob*.3);g.moveTo(x,hip);g.lineTo(x-sw*2.4*k,y-bob*.3);g.stroke();
+  g.fillStyle=shirt;g.fillRect(x-1.6*k,hip-5.2*k,3.2*k,5.6*k);
+  g.strokeStyle=skin;g.lineWidth=1*k;g.beginPath();
+  if(pose==='cheer'){g.moveTo(x-1.4*k,hip-4.6*k);g.lineTo(x-2.6*k,hip-9*k+Math.sin(t*6+ph));g.moveTo(x+1.4*k,hip-4.6*k);g.lineTo(x+2.6*k,hip-9*k+Math.cos(t*6+ph))}
+  else{g.moveTo(x-1.5*k,hip-4.4*k);g.lineTo(x-1.8*k-sw*1.6*k,hip-1*k);g.moveTo(x+1.5*k,hip-4.4*k);g.lineTo(x+1.8*k+sw*1.6*k,hip-1*k)}g.stroke();
+  g.fillStyle=skin;g.beginPath();g.arc(x,hip-6.8*k,1.5*k,0,7);g.fill()}
+function drawRace(t){
+  if(!isRaceDay())return;const m=S.minute,lf=S.flagLight||[1,1,1],T=c=>rgb(c.map((v,i)=>v*lf[i]));
+  const g=sc;g.save();g.setTransform(s,0,0,s,0,0);
+  // beachflagg
+  for(let x=455,i=0;x<1450;x+=78,i++){if(Math.abs(x-ARCH.x)<70)continue;g.strokeStyle=T([60,60,64]);g.lineWidth=.9;g.beginPath();g.moveTo(x,642);g.lineTo(x,596);g.stroke();
+    const wv=Math.sin(t*2+i)*1.5;g.fillStyle=T(i%2?[226,58,40]:[245,242,235]);g.beginPath();g.moveTo(x,598);g.quadraticCurveTo(x+11+wv,600,x+9+wv,612);g.lineTo(x+7,632);g.lineTo(x,632);g.fill();
+    g.fillStyle=T(i%2?[245,242,235]:[226,58,40]);g.fillRect(x+1.5,606,4.5,16)}
+  // startfelt og folk bak buen
+  const run=CROWD.run.filter(p=>m>=p.ap&&m<p.go+((p.x0+40)/p.v)).sort((a,b)=>a.y-b.y);
+  for(const p of run){let x,pose;
+    if(m>=p.go){x=p.x0-(m-p.go)*p.v*(m-p.go<.5?(m-p.go)*2:1);pose='run'}
+    else{x=Math.max(p.x0,WW+20-(m-p.ap)*110);pose=x>p.x0?'run':'idle'}
+    if(x<-20||x>WW+30)continue;person(g,x,p.y,p.h,p.c,p.sk,lf,pose,p.ph,t)}
+  // målgang: løpere kommer inn fra venstre mot buen
+  const cf=crowdFrac(m);
+  // publikum bak gjerdet (inne på Bryggen) fyller seg opp når startfeltet har løpt
+  for(const p of CROWD.spec){if(!p.back||p.th>cf||(corralBusy(m)&&p.x>ARCH.x-60&&p.x<ARCH.x+400))continue;person(g,p.x,p.y,p.h,p.c,p.sk,lf,'idle',p.ph,t)}
+  // målgang: løpere inn fra venstre, og ferdige løpere samles til høyre for buen
+  for(const p of CROWD.fin){const dtm=p.f-m;if(dtm>3.2)continue;let x,y=p.y,pose='run';
+    if(dtm>0){x=ARCH.x+dtm*190;if(x>WW+20)continue}else{const k=Math.min(1,-dtm/3);x=lerp(ARCH.x-12,p.sx,k);y=lerp(p.y,p.sy,k);pose=k<1?'run':'idle'}
+    if(x<-20)continue;person(g,x,y,p.h,p.c,p.sk,lf,pose,p.ph,t)}
+  // startbue (oppblåsbar)
+  const ax=ARCH.x,aw=ARCH.w,ah=ARCH.h,base=642,red=T([214,48,36]),dark=T([150,28,22]);
+  g.fillStyle=dark;g.fillRect(ax-aw/2-2,base-ah,13,ah);g.fillRect(ax+aw/2-11,base-ah,13,ah);
+  g.fillStyle=red;g.fillRect(ax-aw/2,base-ah,10,ah);g.fillRect(ax+aw/2-10,base-ah,10,ah);
+  g.beginPath();g.moveTo(ax-aw/2-2,base-ah+2);g.quadraticCurveTo(ax,base-ah-18,ax+aw/2+2,base-ah+2);g.lineTo(ax+aw/2+2,base-ah+16);g.quadraticCurveTo(ax,base-ah-4,ax-aw/2-2,base-ah+16);g.fill();
+  g.fillStyle=T([245,242,235]);g.font='700 7.2px "Archivo",Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('BERGEN CITY MARATHON',ax,base-ah+3);
+  g.font='800 6px "Archivo",Arial';g.save();g.translate(ax-aw/2+5,base-ah/2);g.rotate(-Math.PI/2);g.fillText(m<615?'START':'MÅL',0,0);g.restore();
+  g.save();g.translate(ax+aw/2-5,base-ah/2);g.rotate(Math.PI/2);g.fillText(m<615?'START':'MÅL',0,0);g.restore();
+  // klokke
+  const el=(m-RACE.start)*60,ab=Math.abs(el),txt=(el<0?'−':'')+`${Math.floor(ab/3600)}:${pad(Math.floor(ab%3600/60))}:${pad(Math.floor(ab%60))}`;
+  g.fillStyle='#111214';g.fillRect(ax-22,base-ah+14,44,11);g.fillStyle=el<0?'#e2a63a':'#f05a1a';g.font='600 8px "Archivo",monospace';g.fillText(txt,ax,base-ah+19.8);
+  // sperregjerde og banner
+  g.fillStyle=T([232,230,224]);g.fillRect(420,640,ax-aw/2-424,1.2);g.fillRect(ax+aw/2+4,640,1400-ax-aw/2,1.2);
+  for(let x=420;x<1400;x+=14){if(Math.abs(x-ax)<aw/2+2)continue;g.fillRect(x,640,.8,6)}
+  g.fillStyle=red;g.fillRect(600,641.4,ax-aw/2-600,3.4);g.fillStyle=T([245,242,235]);g.font='700 2.8px "Archivo",Arial';
+  for(let x=640;x<ax-aw/2-30;x+=80)g.fillText('BERGEN CITY MARATHON · 24.04.2027',x+30,643.2);
+  // tilskuere foran
+  for(const p of CROWD.spec){if(p.back||p.th>cf||Math.abs(p.x-ax)<aw/2+4)continue;person(g,p.x,p.y,p.h,p.c,p.sk,lf,p.cheer&&(nearStart(m)||m>620)?'cheer':'idle',p.ph,t);
+    if(p.umb&&WX[S.wx].rain){g.fillStyle=T([30,30,36]);g.beginPath();g.arc(p.x,p.y-p.h-1,5,Math.PI,0);g.fill()}}
+  g.restore()}
+// ===== Måker som flyr fra Bryggen mot kameraet (perspektiv) =====
+const BIRDS=Array.from({length:10},(_,i)=>{const r=rng(900+i*17);return {P:9+r()*7,ph:r()*30,X:(r()-.5)*300,Y:-(12+r()*70),sway:(r()-.5)*70,f:2.6+r()*1.4,glide:r()}});
+function gull(g,L,flap,lf,a){
+  const T=(c,al=a)=>rgb(c.map((v,i)=>v*lf[i]),al),up=flap*.32*L,mid=flap*.12*L;
+  g.lineJoin='round';
+  for(const sd of [-1,1]){
+    g.fillStyle=T([246,246,242]);g.beginPath();g.moveTo(0,-L*.02);
+    g.quadraticCurveTo(sd*L*.16,-L*.08-mid,sd*L*.27,-L*.05-mid);
+    g.quadraticCurveTo(sd*L*.4,-L*.02-up*.6,sd*L*.5,L*.03-up);
+    g.quadraticCurveTo(sd*L*.36,L*.05-up*.55,sd*L*.25,L*.03-mid*.6);
+    g.quadraticCurveTo(sd*L*.12,L*.05,0,L*.05);g.fill();
+    // grå overside / skygge og svarte vingespisser
+    g.fillStyle=T([150,156,166],a*.45);g.beginPath();g.moveTo(sd*L*.05,0);g.quadraticCurveTo(sd*L*.18,-L*.06-mid,sd*L*.27,-L*.04-mid);g.quadraticCurveTo(sd*L*.2,L*.0-mid*.5,sd*L*.05,L*.03);g.fill();
+    g.fillStyle=T([28,28,32]);g.beginPath();g.moveTo(sd*L*.42,L*.0-up*.75);g.lineTo(sd*L*.5,L*.03-up);g.lineTo(sd*L*.4,L*.045-up*.7);g.fill()}
+  g.fillStyle=T([250,250,248]);g.beginPath();g.ellipse(0,L*.02,L*.045,L*.075,0,0,7);g.fill();
+  g.beginPath();g.arc(0,-L*.055,L*.03,0,7);g.fill();
+  g.fillStyle=T([236,178,48]);g.beginPath();g.moveTo(-L*.008,-L*.03);g.lineTo(0,-L*.005);g.lineTo(L*.008,-L*.03);g.fill();
+  if(L>40){g.strokeStyle=T([90,94,104],a*.35);g.lineWidth=Math.max(1,L*.006);g.beginPath();g.moveTo(-L*.5,L*.03-up);g.quadraticCurveTo(0,L*.08,L*.5,L*.03-up);g.stroke()}}
+function drawBirds3D(t,ox,oy){
+  const on=S.gullOn||0;if(on<.05||reduceMotion.matches)return;const w=WX[S.wx],n=w.rain?3:BIRDS.length,Lt=S.Lt,lf=Lt?Lt.amb.map((a,i)=>clamp((a*.85+(Lt.gold||Lt.sunCol)[i]*Lt.sunI*.75)/235,.12,1.1)):[1,1,1];
+  const cx=ox+752*ds,cy=oy+(SHORE-10)*ds,list=[];
+  for(let i=0;i<n;i++){const b=BIRDS[i],f=((t+b.ph)%b.P)/b.P,z=1.6*Math.pow(1-f,2.2)+.03;
+    const X=b.X+b.sway*Math.sin(f*3.2+i),Y=b.Y+18*Math.sin(t*.8+i)-f*40;
+    list.push({b,i,f,z,x:cx+X*ds/z,y:cy+Y*ds/z,L:22*ds/z})}
+  list.sort((a,b)=>b.z-a.z);
+  for(const p of list){const a=on*smooth(0,.12,p.f)*(1-smooth(.93,1,p.f));if(a<.02||p.x<-p.L||p.x>CW+p.L||p.y<-p.L||p.y>CH+p.L)continue;
+    const ph=t*p.b.f*Math.PI*2+p.i,glide=Math.sin(t*.5+p.b.glide*6)>.4,flap=glide?.15:Math.sin(ph);
+    ctx.save();ctx.translate(p.x,p.y);ctx.rotate(Math.sin(t*.9+p.i)*.12);
+    if(p.L>120){ctx.filter=`blur(${Math.min(6,(p.L-120)/90)}px)`}
+    gull(ctx,p.L,flap,lf,a);ctx.filter='none';ctx.restore()}}
+// ===== Båter på Vågen etter kl. 10 =====
+const BOATS=[ // type, start (min), fra x, til x, y (vannlinje), varighet (min), blir liggende, gjentak (min)
+  ['sight',600,-220,700,708,18,1,0],['rib',606,-60,1720,676,6,0,22],['motor',618,1720,1160,690,12,1,0],['sail',622,1780,320,742,38,1,0],
+  ['fjord',640,-320,1940,800,32,0,0],['motor',652,-120,430,700,14,1,0],['rib',662,1720,-60,684,7,0,24],['sight',684,1820,1000,768,20,1,0],
+  ['sail',700,-120,560,726,22,1,0],['motor',708,1720,1340,712,10,1,0]];
+function boatShape(g,type,lf,t){
+  const T=c=>rgb(c.map((v,i)=>v*lf[i])),hull=(L,H,c,stripe)=>{g.fillStyle=T(c);g.beginPath();g.moveTo(-L/2,-H);g.lineTo(L/2+L*.08,-H);g.quadraticCurveTo(L/2,-H*.2,L/2-L*.1,0);g.lineTo(-L/2+3,0);g.closePath();g.fill();if(stripe){g.fillStyle=T(stripe);g.fillRect(-L/2,-H*.55,L*.95,H*.18)}};
+  const wins=(x0,x1,y,h,n)=>{g.fillStyle=T([40,52,66]);const w=(x1-x0)/n;for(let i=0;i<n;i++)g.fillRect(x0+i*w+1,y,w-2,h)};
+  if(type==='sight'){hull(96,9,[244,242,236],[30,80,150]);g.fillStyle=T([238,236,230]);g.fillRect(-40,-21,70,12);wins(-38,28,-19,6,9);g.fillStyle=T([200,198,192]);g.fillRect(-42,-23,74,2.4);g.fillRect(-20,-30,34,7);wins(-18,12,-29,4,4)}
+  else if(type==='fjord'){hull(172,14,[24,34,56],[200,40,36]);g.fillStyle=T([240,239,234]);g.fillRect(-66,-27,112,13);g.fillRect(-48,-39,78,12);wins(-62,42,-24,6,14);wins(-44,26,-36,5,9);g.fillStyle=T([200,40,36]);g.fillRect(-30,-50,9,11);g.fillStyle=T([20,20,22]);g.fillRect(-30,-52,9,3)}
+  else if(type==='rib'){g.fillStyle=T([240,120,30]);g.beginPath();g.ellipse(0,-3,14,3.4,0,0,7);g.fill();g.fillStyle=T([80,84,90]);g.fillRect(-3,-9,6,6);g.fillStyle=T([240,200,160]);g.beginPath();g.arc(-7,-9,1.8,0,7);g.arc(5,-11,1.8,0,7);g.fill()}
+  else if(type==='motor'){hull(38,7,[246,245,240],[150,30,30]);g.fillStyle=T([240,238,232]);g.fillRect(-10,-14,18,7);g.fillStyle=T([40,52,66]);g.fillRect(4,-13,5,5)}
+  else if(type==='sail'){hull(42,7,[244,243,238],[24,60,110]);g.strokeStyle=T([210,206,200]);g.lineWidth=1.1;g.beginPath();g.moveTo(2,-7);g.lineTo(2,-70);g.stroke();
+    const f=Math.sin(t*1.2)*1.2;g.fillStyle=T([250,249,245]);g.beginPath();g.moveTo(1,-68);g.quadraticCurveTo(-12+f,-40,-17,-10);g.lineTo(1,-10);g.fill();g.beginPath();g.moveTo(3,-66);g.quadraticCurveTo(14+f,-35,21,-9);g.lineTo(3,-9);g.fill()}}
+function drawBoats(t,ox,oy){
+  const m=S.minute,lf=S.flagLight||[1,1,1];if(m<600)return;
+  const list=[];for(const [type,t0,x0,x1,y,dur,stay,rep] of BOATS){if(m<t0)continue;let ph=(m-t0)/dur;
+    if(rep){ph=((m-t0)%rep)/dur;if(ph>1)continue}else if(!stay&&ph>1)continue;
+    const e=stay?1-Math.pow(1-Math.min(ph,1),2):ph,x=lerp(x0,x1,clamp(e,0,1)),moving=stay?ph<1:true;list.push({type,x,y,dir:x1>x0?1:-1,moving,v:stay?(1-Math.min(ph,1)):1})}
+  list.sort((a,b)=>a.y-b.y);
+  for(const b of list){const k=.8+(b.y-660)/170,bob=Math.sin(t*1.6+b.x*.01)*.6;
+    // speiling og kjølvann
+    ctx.save();ctx.setTransform(ds*k*b.dir,0,0,ds*k,ox+b.x*ds,oy+(b.y+bob)*ds);
+    if(b.moving&&b.v>.05){ctx.strokeStyle=`rgba(235,240,245,${.45*b.v})`;ctx.lineWidth=1.2;const L=b.type==='fjord'?90:b.type==='sight'?50:22;
+      ctx.beginPath();for(const s2 of [-1,1]){ctx.moveTo(-L*.4,0);ctx.lineTo(-L*.4-120*b.v,s2*9*b.v)}ctx.stroke();
+      ctx.fillStyle=`rgba(240,244,248,${.35*b.v})`;ctx.beginPath();ctx.ellipse(L*.45,0,6,1.5,0,0,7);ctx.fill()}
+    ctx.save();ctx.scale(1,-.6);ctx.globalAlpha=.28;boatShape(ctx,b.type,lf.map(v=>v*.7),t);ctx.restore();
+    ctx.globalAlpha=1;boatShape(ctx,b.type,lf,t);ctx.restore()}}
+// solstråler: fra solen bak Fløyen (morgen) eller mot motsolpunktet når solen står bak deg
+const RAYS=document.createElement('canvas'),rc=RAYS.getContext('2d');
+function drawRays(t){
+  const Lt=S.Lt;if(!Lt||!Lt.FX||Lt.sunI<.03)return;
+  const ppd=WW/HFOV,rel=relAz(Lt.az),front=Math.abs(rel)<100,str=Lt.sunI*(1-.35*smooth(20,45,Lt.alt))*1.7;
+  let sx,sy;if(front){sx=sunScreenX(clamp(rel,-48,48));sy=Math.max(-260,SHORE-Lt.alt*ppd)}else{const r2=relAz(Lt.az+180);sx=sunScreenX(clamp(r2,-48,48));sy=SHORE+Lt.alt*ppd*.6}
+  const RS=s/4;if(RAYS.width!==Math.ceil(LW/4)){RAYS.width=Math.ceil(LW/4);RAYS.height=Math.ceil(LH/4)}
+  const sc0=SC.getContext('2d'),sc=rc;sc.setTransform(1,0,0,1,0,0);sc.clearRect(0,0,RAYS.width,RAYS.height);sc.save();sc.setTransform(RS,0,0,RS,0,0);sc.globalCompositeOperation='lighter';
+  const R=Math.hypot(WW,WH)*1.4,col=Lt.gold,N=22,base=Math.atan2(WH*.35-sy,WW*.5-sx),spread=front?2.0:2.6;
+  for(let i=0;i<N;i++){
+    const k=(i*.618)%1,ang=base+(k-.5)*spread+Math.sin(t*.07+i*1.7)*.025,wid=(.006+((i*.37)%1)*.03)*(front?1:1.4);
+    const a=(.10+((i*.53)%1)*.16)*str*(.75+.25*Math.sin(t*.35+i*2.3));
+    const g=sc.createRadialGradient(sx,sy,0,sx,sy,R);
+    if(front){g.addColorStop(0,rgb(col,0));g.addColorStop(.06,rgb(col,a*1.4));g.addColorStop(.45,rgb(col,a*.6));g.addColorStop(1,rgb(col,0))}
+    else{g.addColorStop(0,rgb(col,0));g.addColorStop(.25,rgb(col,a*.25));g.addColorStop(.7,rgb(col,a));g.addColorStop(1,rgb(col,a*.6))}
+    sc.fillStyle=g;sc.beginPath();sc.moveTo(sx,sy);sc.lineTo(sx+Math.cos(ang-wid)*R,sy+Math.sin(ang-wid)*R);sc.lineTo(sx+Math.cos(ang+wid)*R,sy+Math.sin(ang+wid)*R);sc.closePath();sc.fill()}
+  // glødende kilde
+  const hg=sc.createRadialGradient(sx,sy,0,sx,sy,front?420:260);hg.addColorStop(0,rgb(col,(front?.55:.18)*str));hg.addColorStop(1,rgb(col,0));sc.fillStyle=hg;sc.fillRect(sx-400,sy-400,800,800);
+  // varm dis i lufta foran Bryggen
+  const hz=sc.createLinearGradient(0,380,0,SHORE);hz.addColorStop(0,rgb(col,0));hz.addColorStop(1,rgb(col,.08*str));sc.fillStyle=hz;sc.fillRect(0,380,WW,SHORE-380);
+  // maske: sterkest i himmelen og over fjellkammen, svakere nede ved Bryggen
+  sc.globalCompositeOperation='destination-in';const mk=sc.createLinearGradient(0,0,0,SHORE);mk.addColorStop(0,'rgba(0,0,0,1)');mk.addColorStop(.38,'rgba(0,0,0,.9)');mk.addColorStop(.7,'rgba(0,0,0,.55)');mk.addColorStop(1,'rgba(0,0,0,.4)');
+  sc.fillStyle=mk;sc.fillRect(0,0,WW,SHORE);sc.restore();
+  sc0.globalCompositeOperation='lighter';sc0.imageSmoothingEnabled=true;sc0.drawImage(RAYS,0,0,RAYS.width,Math.ceil(SHORE*RS),0,0,LW,Math.ceil(SHORE*RS)*4);sc0.globalCompositeOperation='source-over'}
+function drawGlints(t){
+  const G=S.glints;if(!G||!G.length||!S.Lt||!S.Lt.FX)return;const col=S.Lt.gold;
+  sc.save();sc.setTransform(s,0,0,s,0,0);sc.globalCompositeOperation='lighter';
+  for(const [x,y,d,ph] of G){const tw=Math.pow(Math.max(0,Math.sin(t*1.3+ph*3)),6);if(tw<.05)continue;const a=tw*Math.min(1,d*1.4),L1=5+9*tw*d;
+    const g=sc.createRadialGradient(x,y,0,x,y,L1);g.addColorStop(0,`rgba(255,250,235,${a})`);g.addColorStop(.3,rgb(col,a*.5));g.addColorStop(1,rgb(col,0));
+    sc.fillStyle=g;sc.fillRect(x-L1,y-L1,L1*2,L1*2);sc.fillStyle=`rgba(255,248,230,${a*.8})`;sc.fillRect(x-L1,y-.35,L1*2,.7);sc.fillRect(x-.35,y-L1,.7,L1*2)}
+  sc.restore()}
+// flagg på Bryggen som blafrer i vinden, og måker
+function drawFlags(t){
+  const w=WX[S.wx],lf=S.flagLight||[1,1,1],wind=.25+w.wind,e=.3+.7*Math.min(1,wind*1.1);
+  const C={r:[186,12,47],w:[255,255,255],b:[0,32,91]},tint=c=>rgb(c.map((v,i)=>v*lf[i]));
+  const red=tint(C.r),wh=tint(C.w),bl=tint(C.b);
+  sc.setTransform(s,0,0,s,0,0);
+  L.gables.forEach(([x,y],k)=>{
+    sc.strokeStyle=rgb([200,196,188].map((v,i)=>v*lf[i]));sc.lineWidth=1.1;sc.beginPath();sc.moveTo(x,y+2);sc.lineTo(x,y-30);sc.stroke();
+    const W=17,H=12.4,N=22,x0=x+.5,y0=y-30;
+    for(let i=0;i<N;i++){const u=i/N,u1=(i+1)/N;
+      const off=uu=>[x0+uu*W*e,y0+uu*(1-e)*12+Math.sin(uu*7-t*(5+8*wind)+k)*uu*2.4*(.3+wind)];
+      const [ax,ay]=off(u),[bx]=off(u1),cu=i;
+      const col=v=>(cu>=7&&cu<9)||(v>=7&&v<9)?bl:(cu>=6&&cu<10)||(v>=6&&v<10)?wh:red;
+      for(const [v0,v1] of [[0,6],[6,7],[7,9],[9,10],[10,16]]){sc.fillStyle=col(v0);sc.fillRect(ax,ay+v0/16*H,bx-ax+.35,(v1-v0)/16*H+.2)}}});
+  sc.setTransform(1,0,0,1,0,0)}
+function drawGulls(t){
+  const a=S.gullOn||0,w=WX[S.wx];if(a<.05)return;const n=w.rain?2:6;
+  sc.setTransform(s,0,0,s,0,0);sc.strokeStyle=`rgba(${S.Lt&&S.Lt.alt>2?'245,242,236':'120,120,130'},${.85*a})`;sc.lineWidth=1.4;sc.lineCap='round';sc.beginPath();
+  for(let i=0;i<n;i++){const sp=14+i*5+w.wind*10,x=((i*331+t*sp)%(WW+200))-100,y=330+i*38+Math.sin(t*.4+i*2)*22,f=Math.sin(t*(7+i)+i),sz=5+i%3;
+    sc.moveTo(x-sz,y-f*3);sc.quadraticCurveTo(x-sz*.4,y-2-f,x,y);sc.quadraticCurveTo(x+sz*.4,y-2-f,x+sz,y-f*3)}
+  sc.stroke();sc.setTransform(1,0,0,1,0,0)}
+const cv=$('stage'),ctx=cv.getContext('2d',{alpha:false});
+let CW=0,CH=0,DPR=1;
+function resize(){DPR=Math.min(2,window.devicePixelRatio||1);CW=Math.round(innerWidth*DPR);CH=Math.round(innerHeight*DPR);cv.width=CW;cv.height=CH;
+  ds=Math.max(CW/WW,CH/WH);const ns=Math.min(ds,MAXL/WW);
+  if(Math.abs(ns-s)>.001||!L.city){s=ns;LW=Math.ceil(WW*s);LH=Math.ceil(WH*s);for(const c of [SC,TMP,BG,FG]){c.width=LW;c.height=LH}buildLayers()}
+  S.lastCompose=-1;S.dirty=true}
+addEventListener('resize',()=>{clearTimeout(resize.t);resize.t=setTimeout(resize,120)});
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const DROPS=[];{const r=rng(77);for(let i=0;i<520;i++)DROPS.push([r(),r(),.6+r()*.8,r()])}
+function draw(now){
+  const t=reduceMotion.matches?0:now/1000,w=WX[S.wx],Lt=S.Lt;
+  buildFrame(t);
+  const dw=WW*ds,dh=WH*ds,maxX=dw-CW;S.maxPan=maxX/DPR/2;
+  const ox=clamp(-.47*dw+CW/2-S.panX*DPR,-maxX,0),oy=clamp(-.5*dh+CH/2,-(dh-CH),0);S.view={ox,oy};
+  ctx.fillStyle='#0c2236';ctx.fillRect(0,0,CW,CH);
+  ctx.drawImage(SC,0,0,LW,Math.ceil(SHORE*s),ox,oy,dw,SHORE*ds);
+  ctx.fillStyle=Lt?rgb(mix(Lt.hor,[8,14,18],.75)):'#0b1014';ctx.fillRect(0,oy+SHORE*ds,CW,CH);
+  const stp=2,amp=1+w.wind*1.6;
+  for(let y=SHORE;y<WH;y+=stp){const d=y-SHORE,src=SHORE-d*1.02-2;if(src<0)break;
+    const A=(.25+d*.022)*amp,dx=A*Math.sin(y*.21+t*(1.4+w.wind))+A*.6*Math.sin(y*.057-t*.8);
+    ctx.drawImage(SC,0,src*s,LW,stp*s+1,Math.min(0,ox+dx*ds),oy+y*ds,dw+Math.abs(dx*ds)+2,stp*ds+1)}
+  const wc=Lt?mix([10,24,30],Lt.amb.map(v=>v*.45),.6):[10,20,26];
+  const wg=ctx.createLinearGradient(0,oy+SHORE*ds,0,oy+dh);wg.addColorStop(0,rgb(wc,.28+.25*w.rain));wg.addColorStop(1,rgb(wc.map(v=>v*.6),.62+.2*w.rain));
+  ctx.fillStyle=wg;ctx.fillRect(0,oy+SHORE*ds,CW,dh);
+  if(Lt){ctx.globalCompositeOperation='lighter';const gl=Math.max(Lt.sunI*.08,Lt.lightsOn*.05,.02);ctx.fillStyle=rgb(mix(Lt.hor,[255,220,170],.4),gl);
+    for(let i=0;i<70;i++){const yy=SHORE+12+((i*37.7)%340),xx=((i*211.3+t*(6+i%5)*(1+w.wind))%WW);ctx.fillRect(ox+xx*ds,oy+yy*ds,(8+i%9)*ds*(1+(yy-SHORE)/200),ds)}
+    ctx.globalCompositeOperation='source-over'}
+  // regnringer i vannet
+  if(w.rain&&Lt){ctx.strokeStyle=rgb(mix(Lt.hor,[220,225,230],.3),.35);ctx.lineWidth=Math.max(1,ds*.8);ctx.beginPath();
+    for(let i=0;i<60;i++){const ph=(t*.9+i*.137)%1,x=(i*317.3)%WW,y=SHORE+20+((i*71.9)%320),r=(2+ph*14)*(1+(y-SHORE)/250);
+      ctx.moveTo(ox+(x+r)*ds,oy+y*ds);ctx.ellipse(ox+x*ds,oy+y*ds,r*ds,r*ds*.3,0,0,Math.PI*2)}ctx.globalAlpha=1;ctx.stroke()}
+  drawBoats(t,ox,oy);
+  const fgg=ctx.createLinearGradient(0,oy+(WH-40)*ds,0,oy+dh);fgg.addColorStop(0,'rgba(4,5,7,0)');fgg.addColorStop(1,'rgba(4,5,7,.55)');ctx.fillStyle=fgg;ctx.fillRect(0,oy+(WH-40)*ds,CW,40*ds);
+  drawBirds3D(t,ox,oy);
+  // regn foran alt, skrått med vinden
+  if(w.rain){const slant=.32*w.wind,col=Lt?mix(Lt.amb,[210,215,222],.5).map(v=>v+30*(Lt.lightsOn)):[200,205,210];
+    ctx.strokeStyle=rgb(col,.28);ctx.lineWidth=Math.max(1,DPR*.9);ctx.beginPath();
+    for(const [x0,y0,sp,k] of DROPS){const len=(14+k*16)*DPR*sp,spd=CH*1.25*sp,yy=((y0*CH+t*spd)%(CH+len))-len,xx=((x0*CW*1.2-yy*slant)%(CW*1.2)+CW*1.2)%(CW*1.2)-CW*.1;
+      ctx.moveTo(xx,yy);ctx.lineTo(xx-len*slant,yy+len)}ctx.stroke()}
+  placeSunMark()}
+
+// ===== sun marker & dial =====
+const ARROW=d=>`<svg viewBox="0 0 16 16"><circle cx="${d<0?11:5}" cy="8" r="3.2" fill="var(--sun)"/><path d="${d<0?'M7 8H1m0 0l3-3m-3 3l3 3':'M9 8h6m0 0l-3-3m3 3l-3 3'}" stroke="var(--ink)" stroke-width="1.4" fill="none"/></svg>`;
+function placeSunMark(){
+  const sp=S.sp,el=$('sunmark');if(!sp||!S.view){el.hidden=true;return}
+  const alt=sp.altApparent;if(alt<-6){el.hidden=true;return}
+  el.hidden=false;const rel=relAz(sp.az),ppd=WW/HFOV,{ox,oy}=S.view;
+  const yWorld=SHORE-Math.max(alt,-2)*ppd,yCss=clamp((oy+yWorld*ds)/DPR,innerHeight*(Math.abs(rel)<HFOV/2?.3:.44),innerHeight*.6);
+  const hz=S.Lt.hz,blocked=alt<hz.h,txt=`${Math.round(sp.az)}° ${compass(sp.az)} · ${alt>=0?'+':'−'}${Math.abs(alt).toFixed(1).replace('.',',')}°`;
+  const where=Math.abs(rel)<HFOV/2?'':Math.abs(rel)>110?' · bak deg':'';
+  if(Math.abs(rel)<HFOV/2){const xCss=(ox+sunScreenX(rel)*ds)/DPR;
+    el.className='sunmark glass ui in';el.style.left=xCss+'px';el.style.right='auto';el.style.top=yCss+'px';
+    el.innerHTML=`<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="var(--sun)"/></svg>Sol ${txt}${blocked?' · bak '+hz.name:''}`}
+  else{const right=rel>0;el.className='sunmark glass ui '+(right?'r':'l');el.style.left=right?'auto':'';el.style.right=right?'':'auto';el.style.top=yCss+'px';
+    el.innerHTML=right?`Sol ${txt}${where}${ARROW(1)}`:`${ARROW(-1)}Sol ${txt}${where}`}}
+function buildDial(sp){
+  const R=56,pr=alt=>R*(1-clamp(alt,-6,60)/70),P=(az,r)=>[Math.sin(az*RAD)*r,-Math.cos(az*RAD)*r];
+  let h='';
+  h+=`<circle r="${R}" fill="rgba(255,255,255,.03)" stroke="rgba(247,250,252,.25)"/>`;
+  h+=`<circle r="${pr(0)}" fill="none" stroke="rgba(247,250,252,.18)" stroke-dasharray="2 3"/>`;
+  // terrenghorisont
+  let hp='';for(let a=0;a<=360;a+=10){const [x,y]=P(a,pr(horizonAt(a).h));hp+=(a?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)}
+  h+=`<path d="${hp}Z" fill="rgba(120,140,110,.18)" stroke="rgba(150,170,130,.45)" stroke-width=".8"/>`;
+  // synsfelt
+  const [ax,ay]=P(HEADING-HFOV/2,R),[bx,by]=P(HEADING+HFOV/2,R);
+  h+=`<path d="M0 0L${ax.toFixed(1)} ${ay.toFixed(1)}A${R} ${R} 0 0 1 ${bx.toFixed(1)} ${by.toFixed(1)}Z" fill="rgba(247,250,252,.10)"/>`;
+  for(const [l,a] of [['N',0],['Ø',90],['S',180],['V',270]]){const [x,y]=P(a,R+8);h+=`<text x="${x.toFixed(1)}" y="${(y+3.5).toFixed(1)}" text-anchor="middle" font-size="9" font-family="Archivo,sans-serif" fill="rgba(247,250,252,.6)">${l}</text>`}
+  // dagens solbane
+  let d='',dw='';for(const [m,alt,az] of S.path){if(alt<-1){continue}const [x,y]=P(az,pr(alt));const seg=(d&&S._last===m-10?'L':'M')+x.toFixed(1)+' '+y.toFixed(1);d+=seg;if(m>=W0&&m<=W1)dw+=(dw&&S._lw===m-10?'L':'M')+x.toFixed(1)+' '+y.toFixed(1),S._lw=m;S._last=m}
+  h+=`<path d="${d}" fill="none" stroke="rgba(245,199,106,.35)" stroke-width="1.4"/>`;
+  if(dw)h+=`<path d="${dw}" fill="none" stroke="rgba(245,199,106,.85)" stroke-width="2"/>`;
+  // nåværende sol
+  const up=sp.altApparent>-1,[sx,sy]=P(sp.az,pr(sp.altApparent));
+  h+=`<line x1="0" y1="0" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="${up?'var(--sun)':'rgba(140,155,190,.7)'}" stroke-width="1.2" stroke-dasharray="${up?'':'2 2'}"/>`;
+  h+=`<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="5" fill="${up?'var(--sun)':'var(--c-fjord-300)'}" ${up?'style="filter:drop-shadow(0 0 4px #f5c76a)"':''}/>`;
+  h+=`<circle r="2" fill="var(--ink)"/>`;
+  $('dialSvg').innerHTML=h;
+  $('dialTxt').textContent=`sol ${Math.round(sp.az)}° ${compass(sp.az)} · blikk ${HEADING}° NØ`}
+
+// ===== UI =====
+function lightText(Lt,sp){
+  const alt=sp.altApparent,w=Lt.w;
+  if(alt<-0.9)return [alt<-6?'Mørkt – gatelys og vinduer':'Solen er under horisonten',true];
+  if(w.cloud>.6)return [w.rain?'Diffust grått lys, regn og vind fra vest':'Diffust lys gjennom skydekket',true];
+  if(alt<Lt.hz.h)return [`Bryggen i skygge – solen står bak ${Lt.hz.name}`,true];
+  if(Lt.bryggenSun>.05)return [`Direkte sol på Bryggen fra ${DIR[compass(sp.az)]}`,false];
+  return ['Solen lyser fjellsiden, Bryggen ligger i skyggesiden',true]}
+function updateReadouts(){
+  const m=S.minute,sp=sunPosition(minToDate(m),LAT,LON);
+  $('clock').textContent=hm(m);
+  const [st,sub]=statusFor(sp.altApparent,m,sp.az);$('status').textContent=st;$('statusSub').textContent=sub;
+  $('fAlt').textContent=`${sp.altApparent>=0?'+':'−'}${Math.abs(sp.altApparent).toFixed(1).replace('.',',')}°`;
+  $('fAz').textContent=`${sp.az.toFixed(0)}° ${compass(sp.az)}`;
+  const E=S.EV;$('fRise').textContent=E.sunrise!=null?hm(E.sunrise):'—';$('fSet').textContent=E.sunset!=null?hm(E.sunset):'—';
+  const len=E.sunrise!=null&&E.sunset!=null?E.sunset-E.sunrise:null;$('fLen').textContent=len!=null?`${Math.floor(len/60)} t ${pad(Math.round(len%60))} min`:'—';
+  const Lt=lighting(sp.altApparent,sp.az),[lt,shade]=lightText(Lt,sp);$('lightTxt').textContent=lt;$('lightline').classList.toggle('shade',shade);
+  const sv=clamp(Math.round(m),W0,W1);if(Math.round(+$('slider').value)!==sv)$('slider').value=sv;
+  $('slider').setAttribute('aria-valuetext',`${hm(m)}, ${st}`);
+  const out=m<W0||m>W1;
+  $('liveTag').classList.toggle('off',!S.live);$('liveTxt').textContent=S.live?(out?'Live · utenfor 07:30–12':'Live · norsk tid'):(S.playing?'Time-lapse':'Manuell');
+  $('nowBtn').setAttribute('aria-pressed',String(S.live));
+  buildDial(sp);if(S.info)fillPanel(sp,Lt);updateData(sp)}
+function fillPanel(sp,Lt){const rows=[],it=(k,v)=>rows.push(`<dt>${k}</dt><dd>${v}</dd>`),E=S.EV;
+  it('Tid',`${hm(S.minute)} · ${S.date.d}. ${MONTHS[S.date.mo-1]}`);
+  it('Vær',WX[S.wx].name);
+  it('Sol',`${sp.altApparent.toFixed(2)}° høyde · ${sp.az.toFixed(1)}° asimut`);
+  const rel=relAz(sp.az);it('Retning',Math.abs(rel)<HFOV/2?'i synsfeltet':rel>0?`${Math.round(rel)}° til høyre for blikket`:`${Math.round(-rel)}° til venstre for blikket`);
+  it('Horisont',`${Lt.hz.h.toFixed(0)}° mot ${compass(sp.az)} (${Lt.hz.name})`);
+  it('Bryggen',Lt.bryggenSun>.02?`direkte sol, ${Math.round(Lt.bryggenSun*100)} %`:'skygge / indirekte lys');
+  if(E.sunrise!=null)it('Gyllen time',`${hm(E.sunrise)}–${hm(E.goldenEndAM??E.goldenStart??E.sunset)}`);
+  $('panelDl').innerHTML=rows.join('')}
+function setMinute(m,from){m=((m%1440)+1440)%1440;if(from!=='live')m=clamp(m,W0,W1);S.minute=m;if(from!=='live')S.live=false;S.dirty=true;updateReadouts()}
+function goLive(){const p=todayParts();if(!S.date||p.y!==S.date.y||p.mo!==S.date.mo||p.d!==S.date.d)setDate(p.y,p.mo,p.d);
+  S.live=true;S.playing=false;setPlayIcon();S.minute=nowMinOslo();S.dirty=true;updateReadouts()}
+function setPlayIcon(){$('playIco').innerHTML=S.playing?'<path d="M3 1.5h3v11H3zM8 1.5h3v11H8z"/>':'<path d="M3 1.5v11l9-5.5z"/>';$('playBtn').setAttribute('aria-label',S.playing?'Pause':'Spill av time-lapse')}
+function togglePlay(){S.playing=!S.playing;if(S.playing){S.live=false;if(S.minute<W0||S.minute>=W1-1)S.minute=W0}setPlayIcon();updateReadouts()}
+function setWx(k){S.wx=k;store.set('wx',k);[...$('wxSeg').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.w===k)));S.lastCompose=-1;S.dirty=true;if(S.dataOpen)refreshData();updateReadouts()}
+function skyColor(alt){return ramp([[-18,[10,13,24]],[-12,[18,26,50]],[-8,[38,58,110]],[-4,[86,92,150]],[-1,[196,112,78]],[2,[232,152,82]],[6,[236,196,128]],[14,[150,186,220]],[40,[118,164,214]]],alt).map(Math.round)}
+const pct=m=>((m-W0)/(W1-W0)*100).toFixed(3)+'%';
+const inW=m=>m!=null&&m>=W0&&m<=W1;
+function buildTrack(){
+  const stops=[];for(let m=W0;m<=W1;m+=5)stops.push(`rgb(${skyColor(sunPosition(minToDate(m),LAT,LON).altApparent)}) ${pct(m)}`);
+  const sky=$('skyTrack');sky.innerHTML='';sky.style.background=`linear-gradient(90deg,${stops.join(',')})`;
+  const E=S.EV,band=(a,b,col)=>{if(a==null||b==null)return;a=clamp(a,W0,W1);b=clamp(b,W0,W1);if(b<=a)return;const d=document.createElement('div');d.className='band';d.style.left=pct(a);d.style.width=((b-a)/(W1-W0)*100)+'%';d.style.background=col;sky.appendChild(d)};
+  band(E.sunrise,E.goldenEndAM??E.goldenStart,'rgba(227,176,106,.55)');band(E.blueStartAM,E.blueEndAM,'rgba(91,127,196,.6)');
+  // solhøydekurve med horisont (0°) og terrenghorisont
+  let maxA=1;const pts=[];for(let m=W0;m<=W1;m+=5){const p=sunPosition(minToDate(m),LAT,LON);pts.push([m,p.altApparent,horizonAt(p.az).h]);maxA=Math.max(maxA,p.altApparent)}
+  const sc=Math.max(10,maxA),Y=a=>14-clamp(a,0,sc)/sc*13,X=m=>(m-W0);
+  let pd='',lit='';for(const [m,a,h] of pts){pd+=(pd?'L':'M')+X(m)+' '+Y(a).toFixed(2)}
+  let sh='';for(const [m,a,h] of pts){sh+=(sh?'L':'M')+X(m)+' '+Y(h).toFixed(2)}
+  $('altSvg').innerHTML=`<path d="${sh}" fill="none" stroke="rgba(61,106,78,.55)" stroke-width="1" vector-effect="non-scaling-stroke" stroke-dasharray="3 3"/><path d="${pd}" fill="none" stroke="#f5c76a" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`;
+  const tr=$('track');tr.querySelectorAll('.tick').forEach(t=>t.remove());
+  const nm={civilDawn:'Borgerlig daggry',sunrise:'Soloppgang',goldenEndAM:'Slutt på gyllen time'};
+  for(const k of Object.keys(nm)){if(!inW(E[k]))continue;const t=document.createElement('div');t.className='tick';t.style.left=pct(E[k]);t.title=`${nm[k]} ${hm(E[k])}`;tr.insertBefore(t,$('slider'))}
+  const Lb=[['07:30',450,'m edge-l'],['08',480,'m'],['09',540,'m'],['10',600,'m'],['11',660,'m'],['12:00',720,'m edge-r']];S.goalFin=S.goalFin??RACE.start+(+$('goal').value);buildTrackMarks();
+  if(inW(E.sunrise))Lb.push([`opp ${hm(E.sunrise)}`,E.sunrise,'k']);
+  const noon=S.path.reduce((a,b)=>b[1]>a[1]?b:a);if(inW(noon[0]))Lb.push([`høyest ${hm(noon[0])}`,noon[0],'k hi']);
+  if(isRaceDay()){Lb.push(['start',480,'k r']);Lb.push(['09:30',570,'k r']);Lb.push(['10:00',600,'k r']);Lb.push(['mål',627,'k r'])}
+  const ks=Lb.filter(l=>l[2].startsWith('k')).map(l=>l[1]);
+  $('labels').innerHTML=Lb.filter(l=>!(l[2].startsWith('m')&&ks.some(k=>Math.abs(k-l[1])<20))).map(([t,m,c])=>`<span class="${c}" style="left:${pct(m)}">${t}</span>`).join('')}
+
+// ===== Bergen City Marathon =====
+const RACE={y:2027,mo:4,d:24,start:480,halfEnd:720};
+const isRaceDay=()=>S.date&&S.date.y===RACE.y&&S.date.mo===RACE.mo&&S.date.d===RACE.d;
+const fmtDur=m=>`${Math.floor(m/60)}:${pad(Math.round(m%60))}`;
+function uvi(alt,wk){if(alt<=0)return 0;const mu=Math.sin(alt*RAD);return 12.5*Math.pow(mu,2.42)*(1-.56*Math.pow(COVER[wk],1.5))*(WX[wk].rain?.75:1)}
+function raceCond(min){const d0=dayStart(RACE.y,RACE.mo,RACE.d),p=sunPosition(new Date(d0+min*60000),LAT,LON),a=p.altApparent;
+  return {alt:a,az:p.az,bry:bryggenSunAt(a,p.az),ir:irr(a,p.az,S.wx),uv:uvi(a,S.wx),hz:horizonAt(p.az)}}
+function renderRace(){
+  const g=+$('goal').value,fin=RACE.start+g;S.goalFin=fin;
+  $('goalOut').textContent=`${fmtDur(g)} → ${hm(fin)}`;
+  const st=raceCond(RACE.start),hf=raceCond(RACE.halfEnd),me=raceCond(fin),dir=WX[S.wx].direct>.5;
+  const tile=(l,v,e,h)=>`<div class="kpi${h?' hot':''}"><small>${l}</small><b>${v}</b><em>${e}</em></div>`;
+  const desc=c=>c.alt<=0?'solen er nede':!dir?'skyet, diffust lys':c.bry?'sol på Bryggen':c.alt<c.hz.h?`skygge, sol bak ${c.hz.name}`:`fasaden i skyggeside, sol fra ${DIR[compass(c.az)]}`;
+  const deg=a=>`${a>=0?'+':'−'}${Math.abs(a).toFixed(1).replace('.',',')}°`;
+  $('rfacts').innerHTML=tile('Start maraton 08:00',deg(st.alt),`${Math.round(st.az)}° ${compass(st.az)} · ${desc(st)}`,st.bry&&dir)
+    +tile(`Din målgang ${hm(fin)}`,deg(me.alt),`${desc(me)} · UV ${me.uv.toFixed(1).replace('.',',')}`,me.bry&&dir)
+    +tile('Halvmaraton ferdig 12:00',deg(hf.alt),`${Math.round(hf.az)}° ${compass(hf.az)} · ${desc(hf)}`,hf.bry&&dir)
+    +tile('Endring 08:00 → 12:00',deg(hf.alt-st.alt),`innstråling ${Math.round(st.ir.ghi)} → ${Math.round(hf.ir.ghi)} W/m²`,false);
+  const rows=[150,165,180,195,210,225,240,270,300];if(!rows.includes(g))rows.push(g);rows.sort((a,b)=>a-b);
+  $('paceTab').innerHTML=`<tr><td>Maraton</td><td>Mål</td><td>Sol</td><td>Bryggen</td><td>UV</td></tr>`+rows.map(m=>{const c=raceCond(RACE.start+m),pk=m/42.195;
+    return `<tr class="${m===g?'me':''}"><td>${fmtDur(m)} <span style="color:var(--ink-3)">${Math.floor(pk)}:${pad(Math.floor(pk%1*60))}/km</span></td><td>${hm(RACE.start+m)}</td><td>${deg(c.alt)}</td><td>${!dir?'diffust':c.bry?'sol':'skygge'}</td><td>${c.uv.toFixed(1).replace('.',',')}</td></tr>`}).join('');
+  buildTrackMarks()}
+function buildTrackMarks(){const tr=$('track');tr.querySelectorAll('.rm').forEach(e=>e.remove());if(!isRaceDay())return;
+  for(const [m,c,tl] of [[480,'','Start pulje 1 – 08:00'],[570,'','Start pulje 2 – 09:30'],[600,'','Start pulje 3 – 10:00'],[620,'','Første i mål ca. 10:20'],[RACE.halfEnd,'','Halvmaraton ferdig 12:00'],[S.goalFin,'me','Din målgang']]){if(m==null||m<W0||m>W1)continue;
+    const e=document.createElement('div');e.className='rm '+c;e.style.left=pct(m);e.title=tl;tr.insertBefore(e,$('slider'))}}
+function goRace(min){setDate(RACE.y,RACE.mo,RACE.d);S.live=false;S.playing=false;setPlayIcon();setMinute(min??RACE.start)}
+function setFx(on){S.fx=on;store.set('fx',on?'1':'0');$('fxBtn').setAttribute('aria-pressed',String(on));S.lastCompose=-1;S.dirty=true}
+$('fxBtn').onclick=()=>setFx(!S.fx);
+$('raceBtn').onclick=()=>{store.set('start','race');goRace(RACE.start)};
+$('goal').addEventListener('input',()=>{store.set('goal',$('goal').value);renderRace();if(S.dataOpen){renderCharts();updateData(sunPosition(minToDate(S.minute),LAT,LON))}});
+$('goStart').onclick=()=>goRace(RACE.start);$('goFin').onclick=()=>goRace(clamp(S.goalFin,W0,W1));$('goHalf').onclick=()=>goRace(RACE.halfEnd);
+
+// ===== Data panel =====
+const COVER={sol:.1,overskyet:.9,bergen:1};
+const SCEN={sol:[['Skydekke','10 %'],['Nedbør','0 mm/t'],['Vind','3 m/s NV'],['Sikt','> 40 km']],
+  overskyet:[['Skydekke','90 %'],['Nedbør','0 mm/t'],['Vind','5 m/s V'],['Sikt','20 km']],
+  bergen:[['Skydekke','100 %'],['Nedbør','2,5 mm/t'],['Vind','11 m/s SV'],['Sikt','4 km']]};
+const FAC=vec(232,0);
+function shadeF(alt,az,h){const H=horizonAt(az).h*(1-.88*h);return smooth(H-.8,H+.8,alt)}
+function irr(alt,az,wk){const w=WX[wk],C=COVER[wk];
+  if(alt<=0)return {ghi:0,fac:0,dif:0,dir:0};
+  const z=90-alt,cz=Math.sin(alt*RAD),AM=1/(cz+.50572*Math.pow(96.07995-z,-1.6364));
+  const dni=1353*Math.pow(.7,Math.pow(AM,.678)),ghi0=1098*cz*Math.exp(-.057/cz),dhi0=Math.max(0,ghi0-dni*cz);
+  const sh=shadeF(alt,az,.03),D=w.direct;
+  const dif=Math.max(dhi0*(.6+.4*(1-C)),ghi0*(1-.75*Math.pow(C,3.4))-dni*cz*D);
+  const dirH=dni*cz*D*sh,dirF=dni*D*sh*Math.max(0,dot(FAC,vec(az,alt)));
+  return {ghi:dirH+dif,fac:dirF+dif*.5,dif,dir:dirH}}
+const bryggenSunAt=(alt,az)=>alt>0&&shadeF(alt,az,.03)>.5&&dot(FAC,vec(az,alt))>.05;
+function cct(alt,wk){if(alt<-4)return 12000;if(alt<0)return lerp(9000,2600,(alt+4)/4);const c=alt<5?lerp(2600,3500,alt/5):alt<15?lerp(3500,4800,(alt-5)/10):alt<35?lerp(4800,5600,(alt-15)/20):5800;return lerp(c,6800,COVER[wk]*.85)}
+function computeDay(){
+  const A=new Float32Array(1441),Z=new Float32Array(1441);for(let m=0;m<=1440;m++){const p=sunPosition(minToDate(m),LAT,LON);A[m]=p.altApparent;Z[m]=p.az}
+  const first=(f,from=0,to=1440)=>{for(let m=from;m<=to;m++)if(f(m))return m;return null},last=(f)=>{for(let m=1440;m>=0;m--)if(f(m))return m;return null};
+  let peak=0;for(let m=0;m<=1440;m++)if(A[m]>A[peak])peak=m;
+  const overHills=m=>A[m]>horizonAt(Z[m]).h*(1-.88*.03)&&A[m]>0,topLit=m=>A[m]>horizonAt(Z[m]).h*.12&&A[m]>0,bry=m=>bryggenSunAt(A[m],Z[m]);
+  let bryMin=0,bryW=0;for(let m=0;m<1440;m++)if(bry(m)){bryMin++;if(m>=W0&&m<=W1)bryW++}
+  const y=new Date(S.DAY0-43200000),yp=tzParts(y.getTime()),yd=dayStart(yp.y,yp.mo,yp.d);
+  const sr=sunCrossing(yd,LAT,LON,-.833-dip,true),ss=sunCrossing(yd,LAT,LON,-.833-dip,false);
+  const ylen=sr&&ss?(ss-sr)/60000:null,E=S.EV,len=E.sunrise!=null&&E.sunset!=null?E.sunset-E.sunrise:null;
+  S.day={A,Z,peak,bryMin,bryW,len,dLen:len!=null&&ylen!=null?len-ylen:null,
+    ev:[['Borgerlig daggry',E.civilDawn],['Soloppgang (havhorisont)',E.sunrise],['Første sol på Fløyen-toppen',first(topLit)],['Solen over fjellene ved kaien',first(overHills)],
+      ['Sol på Bryggen fra',first(bry)],['Slutt på gyllen time',E.goldenEndAM],['Høyeste sol',peak,`${A[peak].toFixed(1).replace('.',',')}°`],['Sol på Bryggen til',last(bry)],['Solnedgang',E.sunset]]}}
+function computeYear(y){
+  if(S.year&&S.year.y===y)return;const out=[];
+  for(let d=0;d<366;d++){const ms=Date.UTC(y,0,1+d);const p=tzParts(ms+43200000);if(p.y!==y)break;const d0=dayStart(p.y,p.mo,p.d);let day=0,bry=0;
+    for(let m=0;m<1440;m+=6){const sp=sunPosition(new Date(d0+m*60000),LAT,LON);if(sp.altApparent>-.833)day+=6;if(bryggenSunAt(sp.altApparent,sp.az))bry+=6}
+    out.push([d,day/60,bry/60,p.mo,p.d])}
+  S.year={y,days:out}}
+const svgNS=(w,h)=>`<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">`;
+function frame(svg,x0,x1,y0,y1,xt,yt,yfmt){const W=Math.max(200,svg.clientWidth||360),H=130,P={l:34,r:8,t:8,b:20};
+  const X=v=>P.l+(v-x0)/(x1-x0)*(W-P.l-P.r),Y=v=>P.t+(1-(v-y0)/(y1-y0))*(H-P.t-P.b);
+  let g=`<g>`;for(const v of yt)g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="rgba(247,250,252,${v===0?.3:.08})"/><text x="${P.l-5}" y="${Y(v)+3}" text-anchor="end">${yfmt(v)}</text>`;
+  for(const [v,l] of xt)g+=`<text x="${X(v)}" y="${H-5}" text-anchor="middle">${l}</text>`;g+='</g>';
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);return {W,H,P,X,Y,g}}
+const path=(pts,X,Y)=>pts.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1)).join('');
+const raceLines=f=>isRaceDay()?[[RACE.start,'start'],[RACE.halfEnd,''],[S.goalFin,'mål']].filter(([m])=>m!=null&&m>=W0&&m<=W1).map(([m,l])=>`<line x1="${f.X(m)}" x2="${f.X(m)}" y1="${f.P.t}" y2="${f.H-f.P.b}" stroke="#e98b72" stroke-dasharray="2 3"/>`+(l?`<text x="${f.X(m)+3}" y="${f.P.t+9}" style="fill:#e98b72">${l}</text>`:'')).join(''):'';
+const XT=[[480,'08'],[540,'09'],[600,'10'],[660,'11'],[720,'12']];
+function renderCharts(){
+  if(!S.day)return;const D=S.day,wk=S.wx;
+  // solhøyde
+  {const svg=$('chAlt');let mx=10;for(let m=W0;m<=W1;m++)mx=Math.max(mx,D.A[m],horizonAt(D.Z[m]).h);mx=Math.ceil(mx/5)*5;
+   const f=frame(svg,W0,W1,-6,mx,XT,[-5,0,5,10,15,20,25,30,35,40,45,50].filter(v=>v<=mx),v=>v+'°');
+   const sun=[],hz=[];let band='';for(let m=W0;m<=W1;m+=2){sun.push([m,Math.max(-6,D.A[m])]);hz.push([m,horizonAt(D.Z[m]).h]);if(bryggenSunAt(D.A[m],D.Z[m]))band+=`<rect x="${f.X(m)}" y="${f.P.t}" width="${(f.X(m+2)-f.X(m)+.5).toFixed(1)}" height="${f.H-f.P.t-f.P.b}" fill="rgba(245,199,106,.16)"/>`}
+   const area=path(sun,f.X,f.Y)+`L${f.X(W1)} ${f.Y(0)}L${f.X(W0)} ${f.Y(0)}Z`;
+   svg.innerHTML=f.g+band+`<path d="${path(hz,f.X,f.Y)}L${f.X(W1)} ${f.Y(-6)}L${f.X(W0)} ${f.Y(-6)}Z" fill="rgba(110,135,100,.35)" stroke="#3d6a4e" stroke-width="1.2"/>`+
+     `<path d="${area}" fill="rgba(245,199,106,.10)"/><path d="${path(sun,f.X,f.Y)}" fill="none" stroke="#f5c76a" stroke-width="2"/>`+
+     raceLines(f)+`<line class="cur" x1="0" x2="0" y1="${f.P.t}" y2="${f.H-f.P.b}" stroke="#f7fafc" stroke-width="1"/><circle class="dot" r="4" fill="#f5c76a" stroke="#0c2236"/>`;
+   svg._f=f}
+  // innstråling
+  {const svg=$('chIrr'),pts={g:[],f:[],d:[]};let mx=50;for(let m=W0;m<=W1;m+=2){const r=irr(D.A[m],D.Z[m],wk);pts.g.push([m,r.ghi]);pts.f.push([m,r.fac]);pts.d.push([m,r.dif]);mx=Math.max(mx,r.ghi,r.fac)}
+   mx=Math.ceil(mx/100)*100;const st=mx>400?200:mx>200?100:50,yt=[];for(let v=0;v<=mx;v+=st)yt.push(v);
+   const f=frame(svg,W0,W1,0,mx,XT,yt,v=>v);
+   svg.innerHTML=f.g+`<path d="${path(pts.d,f.X,f.Y)}" fill="none" stroke="#7fa0d8" stroke-width="1.3" stroke-dasharray="3 3"/><path d="${path(pts.g,f.X,f.Y)}L${f.X(W1)} ${f.Y(0)}L${f.X(W0)} ${f.Y(0)}Z" fill="rgba(232,238,245,.08)" stroke="#e8eef5" stroke-width="1.6"/><path d="${path(pts.f,f.X,f.Y)}" fill="none" stroke="#d9643f" stroke-width="2"/>`+raceLines(f)+
+     `<line class="cur" x1="0" x2="0" y1="${f.P.t}" y2="${f.H-f.P.b}" stroke="#f7fafc" stroke-width="1"/>`;svg._f=f}
+  renderYear()}
+function renderYear(){const svg=$('chYear');if(!S.year||S.year.y!==S.date.y){$('yrLbl').textContent='beregner…';setTimeout(()=>{computeYear(S.date.y);renderYear()},30);return}
+  const Y=S.year.days,n=Y.length,xt=[];for(const [d,,,mo,dd] of Y)if(dd===1&&mo%2===1)xt.push([d,MONTHS[mo-1].slice(0,3)]);
+  const f=frame(svg,0,n-1,0,24,xt,[0,6,12,18,24],v=>v+' t');
+  const sel=Y.find(r=>r[3]===S.date.mo&&r[4]===S.date.d);
+  svg.innerHTML=f.g+`<path d="${path(Y.map(r=>[r[0],r[1]]),f.X,f.Y)}L${f.X(n-1)} ${f.Y(0)}L${f.X(0)} ${f.Y(0)}Z" fill="rgba(143,179,232,.14)" stroke="#8aa3b8" stroke-width="1.6"/>`+
+    `<path d="${path(Y.map(r=>[r[0],r[2]]),f.X,f.Y)}L${f.X(n-1)} ${f.Y(0)}L${f.X(0)} ${f.Y(0)}Z" fill="rgba(245,199,106,.22)" stroke="#f5c76a" stroke-width="1.6"/>`+
+    (sel?`<line x1="${f.X(sel[0])}" x2="${f.X(sel[0])}" y1="${f.P.t}" y2="${f.H-f.P.b}" stroke="#f7fafc"/><text x="${f.X(sel[0])>f.W/2?f.X(sel[0])-5:f.X(sel[0])+5}" text-anchor="${f.X(sel[0])>f.W/2?'end':'start'}" y="${f.P.t+10}" style="fill:#f7fafc">${sel[1].toFixed(1).replace('.',',')} t · ${sel[2].toFixed(1).replace('.',',')} t sol</text>`:'');
+  const mxB=Y.reduce((a,b)=>b[2]>a[2]?b:a);$('yrLbl').textContent=`mest sol på Bryggen ${mxB[4]}. ${MONTHS[mxB[3]-1].slice(0,3)}: ${mxB[2].toFixed(1).replace('.',',')} t`}
+function updateData(sp){
+  if(!S.dataOpen||!S.day)return;const m=S.minute,D=S.day,wk=S.wx,alt=sp.altApparent,r=irr(alt,sp.az,wk);
+  const fmtT=v=>v==null?'—':hm(v),sh=alt>.5?10/Math.tan(alt*RAD):null,bry=bryggenSunAt(alt,sp.az)&&WX[wk].direct>.5;
+  const K=[['Solhøyde',`${alt>=0?'+':'−'}${Math.abs(alt).toFixed(1).replace('.',',')}°`,`horisont ${horizonAt(sp.az).h.toFixed(0)}° mot ${compass(sp.az)}`,alt>horizonAt(sp.az).h],
+    ['Asimut',`${sp.az.toFixed(0)}° ${compass(sp.az)}`,`${Math.abs(relAz(sp.az)).toFixed(0)}° ${relAz(sp.az)>0?'høyre':'venstre'} for blikket`],
+    ['Innstråling, flate',`${Math.round(r.ghi)} W/m²`,`direkte ${Math.round(r.dir)} · diffust ${Math.round(r.dif)}`,r.dir>20],
+    ['På Bryggens fasade',`${Math.round(r.fac)} W/m²`,bry?'direkte sol nå':'kun diffust lys',bry],
+    ['Skygge av 10 m bygg',sh==null?'—':sh>999?'> 1 km':`${Math.round(sh)} m`,sh?`mot ${compass((sp.az+180)%360)}`:'solen er nede'],
+    ['Fargetemperatur',`${Math.round(cct(alt,wk)/100)*100} K`,alt<0?'blått tusmørke':cct(alt,wk)<4000?'varmt, lavt lys':'nøytralt dagslys'],
+    ['Daglengde',D.len!=null?`${Math.floor(D.len/60)} t ${pad(Math.round(D.len%60))} m`:'—',D.dLen!=null?`${D.dLen>=0?'+':'−'}${Math.abs(D.dLen).toFixed(1).replace('.',',')} min fra i går`:''],
+    ['UV-indeks',uvi(alt,wk).toFixed(1).replace('.',','),uvi(alt,wk)<3?'lav':uvi(alt,wk)<6?'moderat':'høy',uvi(alt,wk)>=3],
+    ['Belysningsstyrke',r.ghi>0?`ca. ${Math.round(r.ghi*.11).toLocaleString('nb-NO')} 000 lx`:'—',r.ghi>0?'omregnet fra innstråling':'mørkt eller tusmørke'],
+    ['Sol på Bryggen i dag',`${Math.floor(D.bryMin/60)} t ${pad(D.bryMin%60)} m`,`${D.bryW} min i vinduet 07:30–12`,D.bryMin>0]];
+  $('kpis').innerHTML=K.map(([l,v,e,h])=>`<div class="kpi${h?' hot':''}"><small>${l}</small><b>${v}</b><em>${e||'&nbsp;'}</em></div>`).join('');
+  for(const id of ['chAlt','chIrr']){const svg=$(id),f=svg._f;if(!f)continue;const x=f.X(clamp(m,W0,W1));const c=svg.querySelector('.cur');c.setAttribute('x1',x);c.setAttribute('x2',x);
+    const d=svg.querySelector('.dot');if(d){d.setAttribute('cx',x);d.setAttribute('cy',f.Y(clamp(alt,-6,90)))}}
+  $('evTab').innerHTML=D.ev.map(([l,v,x])=>`<tr class="${v!=null&&v>=W0&&v<=W1?'inw':''} ${v!=null&&v<m?'past':''}"><td>${l}</td><td>${fmtT(v)}${x?' · '+x:''}</td></tr>`).join('');}
+function refreshData(){if(!S.dataOpen)return;computeDay();renderRace();
+  $('dSub').textContent=`${S.date.d}. ${MONTHS[S.date.mo-1]} ${S.date.y} · ${WX[S.wx].name} · Strandkaien, blikk mot NØ`;
+  $('evDay').textContent=`sol på Bryggen ${S.day.bryMin?hm(S.day.ev[4][1])+'–'+hm(S.day.ev[7][1]):'ingen direkte sol'}`;
+  $('wxName').textContent=WX[S.wx].name;$('wxd').innerHTML=SCEN[S.wx].map(([l,v])=>`<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join('');
+  renderCharts();updateData(sunPosition(minToDate(S.minute),LAT,LON))}
+function setData(on){S.dataOpen=on;store.set('data',on?'1':'0');$('data').hidden=!on;$('dataBtn').setAttribute('aria-pressed',String(on));document.body.classList.toggle('data-open',on);if(on)refreshData()}
+$('dataBtn').onclick=()=>setData(!S.dataOpen);
+new ResizeObserver(()=>{if(S.dataOpen&&S.day)renderCharts(),updateData(sunPosition(minToDate(S.minute),LAT,LON))}).observe($('data'));
+
+// ===== input =====
+$('slider').addEventListener('input',e=>{S.playing=false;setPlayIcon();setMinute(+e.target.value)});
+$('nowBtn').onclick=()=>{store.set('start','live');goLive()};$('playBtn').onclick=togglePlay;
+$('wxSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setWx(b.dataset.w)});
+$('dateIn').addEventListener('change',e=>{const v=e.target.value.split('-').map(Number);if(v.length===3&&v[0]){setDate(v[0],v[1],v[2]);const p=todayParts();if(p.y!==v[0]||p.mo!==v[1]||p.d!==v[2]){S.live=false;S.minute=clamp(S.minute,W0,W1)}updateReadouts()}});
+$('speedSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.speed=+b.dataset.s;[...$('speedSeg').children].forEach(x=>x.setAttribute('aria-pressed',String(x===b)))});
+$('infoBtn').onclick=()=>{S.info=!S.info;$('panel').hidden=!S.info;$('infoBtn').setAttribute('aria-expanded',String(S.info));updateReadouts()};
+$('clock').onclick=()=>$('read').classList.toggle('open');
+function setChrome(on){S.chrome=on;document.body.classList.toggle('chrome-off',!on)}
+$('hideBtn').onclick=()=>setChrome(false);
+addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'&&e.target.type!=='range')return;
+  if(e.target.tagName==='INPUT'&&/Arrow/.test(e.key)){S.playing=false;setPlayIcon();return}
+  if(e.target.tagName==='BUTTON'&&(e.key===' '||e.key==='Enter'))return;
+  const step=e.shiftKey?30:5;
+  if(e.key==='ArrowRight'||e.key==='ArrowUp'){setMinute(Math.round(S.minute/step)*step+step);e.preventDefault()}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowDown'){setMinute(Math.round(S.minute/step)*step-step);e.preventDefault()}
+  else if(e.key===' '){togglePlay();e.preventDefault()}
+  else if(e.key==='n'||e.key==='N')goLive();
+  else if(e.key==='h'||e.key==='H')setChrome(!S.chrome);
+  else if(e.key==='Escape'){if(!S.chrome)setChrome(true);else if(S.info)$('infoBtn').click()}});
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,p:S.panX,moved:false};cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>4||Math.abs(e.clientY-drag.y)>4)drag.moved=true;
+  if(drag.moved){cv.classList.add('dragging');const lim=S.maxPan||0;S.panX=clamp(drag.p-dx,-lim,lim)}});
+const endDrag=()=>{if(drag&&!drag.moved)setChrome(!S.chrome);drag=null;cv.classList.remove('dragging')};
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',()=>{drag=null;cv.classList.remove('dragging')});
+
+// ===== loop =====
+let lastSec=-1;
+function tick(now){
+  requestAnimationFrame(tick);if(document.hidden)return;
+  const dt=Math.min(.25,(now-(S.lastTs||now))/1000);
+  if(now-S.lastTs<33)return;S.lastTs=now;
+  S.cloudT=(S.cloudT||0)+dt*(reduceMotion.matches?.3:1)*(S.playing?Math.min(30,1+S.speed*1.5):1);
+  if(S.playing){let m=S.minute+dt*S.speed;if(m>W1)m=W0;setMinute(m,'play')}
+  else if(S.live){const sec=Math.floor(now/1000);if(sec!==lastSec){lastSec=sec;const p=todayParts();if(p.d!==S.date.d)setDate(p.y,p.mo,p.d);S.minute=nowMinOslo();S.dirty=true;updateReadouts()}}
+  if(S.dirty&&(Math.abs(S.minute-S.lastCompose)>=.5||S.lastCompose<0)&&(!S.playing||now-(S.composeTs||0)>90)){compose();S.lastCompose=S.minute;S.composeTs=now;S.dirty=false}
+  draw(now)}
+
+// ===== boot =====
+const sw=store.get('wx');if(sw&&WX[sw])S.wx=sw;
+{const gv=store.get('goal');if(gv)$('goal').value=gv}
+S.fx=store.get('fx')!=='0';$('fxBtn').setAttribute('aria-pressed',String(S.fx));
+resize();goLive();setWx(S.wx);{const sd=store.get('data');setData(sd?sd==='1':innerWidth>=1200)}if(store.get('start')!=='live')goRace(RACE.start);
+compose();S.lastCompose=S.minute;requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

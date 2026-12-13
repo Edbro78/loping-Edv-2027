@@ -7,6 +7,7 @@ import { showOwnerTools } from '../state/previewLocale';
 const ROUTES: {
   to: string;
   key:
+    | 'nyForside'
     | 'home'
     | 'loypeguide'
     | 'hoydeprofil'
@@ -19,6 +20,7 @@ const ROUTES: {
     | 'beste'
     | 'kart';
 }[] = [
+  { to: '/ny-forside', key: 'nyForside' },
   { to: '/', key: 'home' },
   { to: '/loypeguide', key: 'loypeguide' },
   { to: '/hoydeprofil', key: 'hoydeprofil' },
@@ -77,47 +79,21 @@ export function TopNav() {
   }, [pathname]);
 
   useEffect(() => {
-    const el = navRef.current;
-    if (!el) return;
-    const mq = window.matchMedia('(max-width: 840px)');
-    let timer = 0;
-    const scrollers = new Set<EventTarget>();
-    const addScroller = (target: EventTarget | null) => {
-      if (!target || scrollers.has(target)) return;
-      scrollers.add(target);
-      target.addEventListener('scroll', reveal, { passive: true });
+    const drawer = drawerRef.current;
+    if (!drawer) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (!drawer.open) return;
+      if (e.target instanceof Node && drawer.contains(e.target)) return;
+      drawer.removeAttribute('open');
     };
-    const reveal = () => {
-      if (!mq.matches) {
-        el.classList.remove('is-nav-scrolling');
-        return;
-      }
-      el.classList.add('is-nav-scrolling');
-      window.clearTimeout(timer);
-      timer = window.setTimeout(() => el.classList.remove('is-nav-scrolling'), 900);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && drawer.open) drawer.removeAttribute('open');
     };
-    const onMq = () => {
-      if (!mq.matches) el.classList.remove('is-nav-scrolling');
-    };
-    const bindScrollers = () => {
-      addScroller(window);
-      let node = el.parentElement;
-      while (node) {
-        const overflow = getComputedStyle(node).overflowY;
-        if (overflow === 'auto' || overflow === 'scroll') addScroller(node);
-        node = node.parentElement;
-      }
-    };
-    mq.addEventListener('change', onMq);
-    bindScrollers();
-    window.addEventListener('wheel', reveal, { passive: true });
-    window.addEventListener('touchmove', reveal, { passive: true });
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKey);
     return () => {
-      mq.removeEventListener('change', onMq);
-      window.removeEventListener('wheel', reveal);
-      window.removeEventListener('touchmove', reveal);
-      scrollers.forEach((target) => target.removeEventListener('scroll', reveal));
-      window.clearTimeout(timer);
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKey);
     };
   }, []);
 
