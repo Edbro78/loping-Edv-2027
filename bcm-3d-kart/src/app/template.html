@@ -26,7 +26,10 @@
 #hud{right:16px;top:16px;padding:12px 16px;min-width:200px;text-align:right}
 #hud .big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}#hud .sm{font-size:12px;opacity:.85}
 #street{font-size:14px;font-weight:600;color:#ffd7b0;min-height:18px}
-#bar{left:50%;transform:translateX(-50%);bottom:16px;width:min(980px,calc(100% - 32px));padding:12px 16px}
+#bar{left:50%;transform:translateX(-50%);bottom:16px;width:min(980px,calc(100% - 32px));padding:12px 16px;transition:width .2s,padding .2s}
+#bar.bar-min{width:auto;max-width:calc(100% - 24px);padding:8px 10px}
+#bar.bar-min #profile,#bar.bar-min #scrub,#bar.bar-min [data-mode],#bar.bar-min .row label{display:none}
+#bar.bar-min .sp{display:none}
 #profile{width:100%;height:54px;display:block}
 #scrub{width:100%;margin:6px 0 10px;accent-color:var(--o)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -37,7 +40,11 @@ label{font-size:12px;opacity:.9;display:flex;align-items:center;gap:6px}input[ty
 .sp{flex:1}
 #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#1c2633,#0b0f14);z-index:10;transition:opacity .8s}
 #loading.done{opacity:0;pointer-events:none}#loading h2{margin:0 0 8px;font-weight:800}#loading h2 span{color:var(--o)}
-#loadtxt{opacity:.8;font-size:14px}
+#loadtxt{opacity:.8;font-size:14px;min-height:20px}
+#loadmeter{width:min(280px,70vw);margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:8px}
+#loadbar{width:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
+#loadbarfill{height:100%;width:0;border-radius:99px;background:var(--o);transition:width .25s ease-out}
+#loadpct{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--o);border-radius:50%;animation:s 1s linear infinite;margin-bottom:18px}@keyframes s{to{transform:rotate(360deg)}}
 #credit{position:fixed;right:10px;bottom:4px;font-size:10px;opacity:.6}
 body.clean .panel,body.clean #credit{display:none}
@@ -57,11 +64,22 @@ body.clean .panel,body.clean #credit{display:none}
     <span class="sp"></span>
     <label>Fart <input id="speed" type="range" min="10" max="400" step="10" value="60"><span id="speedv">60 m/s</span></label>
     <label>Høyde <input id="alt" type="range" min="30" max="700" step="10" value="160"><span id="altv">160 m</span></label>
-    <button id="hide" title="Skjul panel (H)">⤢</button>
+    <button id="hide" title="Minimer eller vis kontrollpanel (H)">⤢</button>
   </div>
 </div>
 <div id="credit">Kartdata © OpenStreetMap-bidragsytere (ODbL) via OpenMapTiles/OpenFreeMap · Terreng: Mapzen/AWS Terrain Tiles · Løype rekonstruert etter offisielt løypekart 2027</div>
-<div id="loading"><div class="spin"></div><h2>Bergen City <span>Marathon</span></h2><div id="loadtxt">Laster …</div></div>
+<div id="loading"><div class="spin"></div><h2>Bergen City <span>Marathon</span></h2><div id="loadtxt">Laster …</div><div id="loadmeter"><div id="loadbar"><div id="loadbarfill"></div></div><div id="loadpct">0 %</div></div></div>
+<script>
+window.setKartLoad = function (pct, text) {
+  var n = Math.max(0, Math.min(100, Math.round(pct)));
+  var fill = document.getElementById('loadbarfill');
+  var pctEl = document.getElementById('loadpct');
+  var txt = document.getElementById('loadtxt');
+  if (fill) fill.style.width = n + '%';
+  if (pctEl) pctEl.textContent = n + ' %';
+  if (txt && text) txt.textContent = text;
+};
+</script>
 <script type="module" src="./kart-app.js?v=__KART_VER__"></script>
 </body>
 </html>

@@ -10,7 +10,13 @@ import { N8AOPass } from 'n8ao';
 
 const D = window.SCENE_DATA;
 const $ = (id) => document.getElementById(id);
-const setStatus = (t) => { const e = $('loadtxt'); if (e) e.textContent = t; };
+const setStatus = (t, pct) => {
+  if (typeof window.setKartLoad === 'function' && pct != null) window.setKartLoad(pct, t);
+  else {
+    const e = $('loadtxt');
+    if (e && t) e.textContent = t;
+  }
+};
 const nextFrame = () => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
 
 function b64i16(s) {
@@ -48,7 +54,7 @@ try {
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.55;
+renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.domElement.addEventListener(
@@ -80,7 +86,7 @@ controls.target.set(800, 0, 0);
 
 // ---------------------------------------------------------------- post-processing (photoreal pipeline)
 const GradeShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uContrast: { value: 1.06 }, uSat: { value: 1.1 }, uVig: { value: 0.32 }, uGrain: { value: 0.015 }, uWarm: { value: 0.03 } },
+  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uContrast: { value: 1.02 }, uSat: { value: 1.08 }, uVig: { value: 0.16 }, uGrain: { value: 0.008 }, uWarm: { value: 0.01 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
   fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uContrast, uSat, uVig, uGrain, uWarm; varying vec2 vUv;
     float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)) + uTime*0.0) * 43758.5453 + uTime); }
@@ -103,7 +109,7 @@ function setupComposer() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality === 'ultra' ? 1.5 : 1.15)); renderer.setSize(w, h);
   composer = new EffectComposer(renderer);
   aoPass = new N8AOPass(scene, camera, w, h);
-  Object.assign(aoPass.configuration, { aoRadius: 3.5, distanceFalloff: 1.2, intensity: 2.6, halfRes: quality !== 'ultra', aoSamples: quality === 'ultra' ? 16 : 8, denoiseSamples: 8, denoiseRadius: 10, color: new THREE.Color(0x0a0d14), gammaCorrection: false });
+  Object.assign(aoPass.configuration, { aoRadius: 3.2, distanceFalloff: 1.2, intensity: 1.5, halfRes: quality !== 'ultra', aoSamples: quality === 'ultra' ? 16 : 8, denoiseSamples: 8, denoiseRadius: 10, color: new THREE.Color(0x3a4558), gammaCorrection: false });
   composer.addPass(aoPass);
   bloomPass = new UnrealBloomPass(new THREE.Vector2(w, h), 0.22, 0.45, 6.0); composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
@@ -137,12 +143,14 @@ const SH_EXT = 900 * Math.sqrt(DETAIL);
 const SC = sunLight.shadow.camera; SC.left = -SH_EXT; SC.right = SH_EXT; SC.top = SH_EXT; SC.bottom = -SH_EXT; SC.near = 10; SC.far = 6000;
 sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 1.2;
 scene.add(sunLight); scene.add(sunLight.target);
-const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x5a5040, 1.1); scene.add(hemi);
-scene.fog = new THREE.FogExp2(0xbfd3e6, 0.00006);
+const hemi = new THREE.HemisphereLight(0xd7e8ff, 0x6b7a55, 1.9); scene.add(hemi);
+scene.fog = new THREE.FogExp2(0xb7d4ea, 0.000035);
 const pmrem = new THREE.PMREMGenerator(renderer);
 let envRT = null; const glassMats = []; let lampPool = null; const winMats = []; let waterMat = null;
-/** Fast belysning: kun gyllen time (ingen lys-/kvalitetsvalg i UI). */
-const LIGHT = { elev: 12, azim: 245, turb: 4.5, ray: 2.2, exp: 0.7, fog: 0xe6c9a8, sunC: 0xffc78a, sunI: 3.6, hemi: 1.3, lamps: 0.6, win: 0.12 };
+/** Fast belysning: klart solskinn (ingen lysvalg i UI). */
+const LIGHT = isMobile
+  ? { elev: 50, azim: 220, turb: 1.8, ray: 0.9, exp: 1.28, fog: 0xc4dced, sunC: 0xfff6e4, sunI: 5.2, hemi: 2.2, lamps: 0.04, win: 0.02 }
+  : { elev: 48, azim: 220, turb: 2.0, ray: 1.0, exp: 1.15, fog: 0xb7d4ea, sunC: 0xfff4dc, sunI: 4.6, hemi: 1.9, lamps: 0.06, win: 0.02 };
 function applyLight() {
   const L = LIGHT;
   const u = sky.material.uniforms;
@@ -151,9 +159,9 @@ function applyLight() {
   sun.setFromSphericalCoords(1, phi, theta);
   u.sunPosition.value.copy(sun);
   renderer.toneMappingExposure = L.exp;
-  scene.fog.color.setHex(L.fog); scene.fog.density = 0.00006;
-  if (gradePass) { gradePass.uniforms.uWarm.value = 0.06; }
-  if (bloomPass) { bloomPass.strength = 0.22; bloomPass.threshold = 6.0; }
+  scene.fog.color.setHex(L.fog); scene.fog.density = 0.000035;
+  if (gradePass) { gradePass.uniforms.uWarm.value = 0.01; gradePass.uniforms.uVig.value = 0.14; }
+  if (bloomPass) { bloomPass.strength = 0.12; bloomPass.threshold = 6.0; }
   for (const m of glassMats) { m.envMap = envRT ? envRT.texture : null; m.needsUpdate = true; }
   sunLight.color.setHex(L.sunC); sunLight.intensity = L.sunI; hemi.intensity = L.hemi;
   const envScene = new THREE.Scene(); const s2 = new Sky(); s2.scale.setScalar(1000);
@@ -2929,6 +2937,7 @@ function bindUI() {
     state.playing = !state.playing;
     if (state.d >= route.total - 1) state.d = 0;
     $('play').textContent = state.playing ? '❚❚ Pause' : '▶ Fly løypa';
+    if (state.playing) $('bar').classList.add('bar-min');
     syncCanvasSize();
     if (state.playing) {
       camInit = false;
@@ -2945,8 +2954,12 @@ function bindUI() {
   $('alt').oninput = (e) => { state.alt = +e.target.value; $('altv').textContent = state.alt + ' m'; };
   $('scrub').oninput = (e) => { state.d = (+e.target.value / 1000) * route.total; if (state.mode === 'overview') setMode('follow'); };
   document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
-  $('hide').onclick = () => document.body.classList.toggle('clean');
-  window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); $('play').click(); } if (e.key === 'h') $('hide').click(); });
+  $('hide').onclick = () => {
+    const bar = $('bar');
+    const min = bar.classList.toggle('bar-min');
+    if (!min) document.body.classList.remove('clean');
+  };
+  window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); $('play').click(); } if (e.key === 'h' || e.key === 'H') $('hide').click(); });
   window.addEventListener('resize', syncCanvasSize);
   window.visualViewport?.addEventListener('resize', syncCanvasSize);
 }
@@ -2997,10 +3010,10 @@ function frame(dt) {
 // ---------------------------------------------------------------- boot
 async function boot() {
   buildRouteHash(); markNearCourse();
-  setStatus('Bygger terreng …'); await nextFrame();
+  setStatus('Bygger terreng …', 52); await nextFrame();
   const terr = buildTerrain();
   applyLight();
-  setStatus('Tegner kartteksturer (veier, parker, vann) …'); await nextFrame();
+  setStatus('Tegner kartteksturer (veier, parker, vann) …', 60); await nextFrame();
   const longSide = isMobile ? 1024 : Math.min(maxTex, 8192);
   const cw = CX1 - CX0, chh = CY1 - CY0; const sCore = longSide / Math.max(cw, chh);
   const coreCv = drawMap(Math.round(cw * sCore), Math.round(chh * sCore), CX0, CY0, CX1, CY1, true);
@@ -3027,20 +3040,20 @@ async function boot() {
     return m; };
   window.__coreCv = coreCv; const coreMesh = new THREE.Mesh(terr.core, tm(mkTex(coreCv))); const farMesh = new THREE.Mesh(terr.far, tm(mkTex(farCv)));
   for (const m of [coreMesh, farMesh]) { m.receiveShadow = true; scene.add(m); }
-  setStatus('Reiser bygninger …'); await nextFrame();
+  setStatus('Reiser bygninger …', 70); await nextFrame();
   const tris = buildBuildings();
-  setStatus('Asfalterer veier, legger fortau og setter opp gatelys …'); await nextFrame();
+  setStatus('Asfalterer veier, legger fortau og setter opp gatelys …', 78); await nextFrame();
   const roadInfo = buildRoads(); window.__roads = roadInfo;
-  setStatus('Planter trær …'); await nextFrame();
+  setStatus('Planter trær …', 84); await nextFrame();
   const nt = buildTrees(); window.__ntrees = nt; mergeOK();
   waterNormal = buildWater();
-  setStatus('Legger løypa …'); await nextFrame();
+  setStatus('Legger løypa …', 90); await nextFrame();
   prepRoute(); buildRouteMesh(); buildLabels(); window.__floiLen = buildFloibanen();
   if (!isMobile) {
-    setStatus('Pynter fasader langs løypa (balkonger, markiser) …'); await nextFrame();
+    setStatus('Pynter fasader langs løypa (balkonger, markiser) …', 93); await nextFrame();
     buildFacadeDetail();
   }
-  setStatus('Setter opp gjerder, flagg, drikkestasjoner, publikum og løpere …'); await nextFrame();
+  setStatus('Setter opp gjerder, flagg, drikkestasjoner, publikum og løpere …', 96); await nextFrame();
   if (!waterPolys.length) buildWaterIndex();
   if (!isMobile) {
     buildFishMarketStalls();
@@ -3054,7 +3067,7 @@ async function boot() {
   const cs = buildCourseDetail();
   window.__course = cs;
   if (!isMobile) {
-    setStatus('Legger båter til kai, ankrer opp skip og setter ferjene i rute …'); await nextFrame();
+    setStatus('Legger båter til kai, ankrer opp skip og setter ferjene i rute …', 98); await nextFrame();
     buildBoats();
   }
   $('total').textContent = fmtKm(route.total);
@@ -3067,6 +3080,7 @@ async function boot() {
       statsEl.textContent = `${D.nb.toLocaleString('no')} bygg (${buildingStats.pitched.toLocaleString('no')} med saltak/valmtak, ${buildingStats.chimneys.toLocaleString('no')} piper, ${(buildingStats.dormers||0).toLocaleString('no')} takarker, ${(buildingStats.doors||0).toLocaleString('no')} inngangsdører, ${(buildingStats.cornices||0).toLocaleString('no')} gesimser, ${(buildingStats.solar||0).toLocaleString('no')} solcellepaneler) · ${nt.toLocaleString('no')} trær i 4 arter · ${roadInfo.roads.toLocaleString('no')} veier/stier i 3D · ${roadInfo.lamps.toLocaleString('no')} gatelys · langs løypa: ${cs.spectators.toLocaleString('no')} tilskuere (${cs.standSeats} på tribuner), ${Math.round(700 * DETAIL)} løpere, ${cs.fences.toLocaleString('no')} gjerder, ${cs.flags} flagg, ${cs.balconies.toLocaleString('no')} balkonger, ${cs.cars.toLocaleString('no')} parkerte biler, ${cs.furniture.toLocaleString('no')} gatemøbler · ${cs.boats} båter, ${cs.ships} skip, ${cs.movers} i fart`;
     }
   }
+  setStatus('Klar', 100);
   $('loading').classList.add('done');
   window.__ready = true;
   // ---- dashboard embedding: the host page can pause/resume via postMessage; we announce when ready

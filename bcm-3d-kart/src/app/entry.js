@@ -6,6 +6,10 @@ import { gunzipSync } from 'fflate';
 
 const SCENE_VER = '__SCENE_VER__';
 
+function setLoad(pct, text) {
+  if (typeof window.setKartLoad === 'function') window.setKartLoad(pct, text);
+}
+
 async function gunzipText(buf) {
   if (buf[0] === 0x7b) return new TextDecoder().decode(buf);
   if (typeof DecompressionStream !== 'undefined') {
@@ -14,20 +18,46 @@ async function gunzipText(buf) {
   return new TextDecoder().decode(gunzipSync(buf));
 }
 
+async function readBody(res) {
+  const total = Number(res.headers.get('content-length')) || 0;
+  if (!res.body || !res.body.getReader) {
+    setLoad(20, 'Laster kartdata …');
+    return new Uint8Array(await res.arrayBuffer());
+  }
+  const reader = res.body.getReader();
+  const chunks = [];
+  let rec = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    chunks.push(value);
+    rec += value.length;
+    if (total > 0) setLoad(4 + (rec / total) * 40, 'Laster kartdata …');
+    else setLoad(Math.min(42, 8 + rec / 180000), 'Laster kartdata …');
+  }
+  const buf = new Uint8Array(rec);
+  let off = 0;
+  for (const c of chunks) {
+    buf.set(c, off);
+    off += c.length;
+  }
+  return buf;
+}
+
 async function loadScene() {
-  const loadtxt = document.getElementById('loadtxt');
-  if (loadtxt) loadtxt.textContent = 'Laster kartdata …';
+  setLoad(2, 'Kobler til …');
   const res = await fetch(new URL(`scene.bin?v=${SCENE_VER}`, import.meta.url));
   if (!res.ok) throw new Error(`scene ${res.status}`);
-  const buf = new Uint8Array(await res.arrayBuffer());
+  const buf = await readBody(res);
+  setLoad(46, 'Pakker kartdata …');
   window.SCENE_DATA = JSON.parse(await gunzipText(buf));
+  setLoad(50, 'Starter 3D-motor …');
 }
 
 try {
   await loadScene();
 } catch (err) {
-  const loadtxt = document.getElementById('loadtxt');
-  if (loadtxt) loadtxt.textContent = 'Kunne ikke laste kartdata';
+  setLoad(0, 'Kunne ikke laste kartdata');
   console.error(err);
   if (window.parent !== window) {
     try {
