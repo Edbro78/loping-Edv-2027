@@ -29,6 +29,11 @@ try {
   const loadtxt = document.getElementById('loadtxt');
   if (loadtxt) loadtxt.textContent = 'Kunne ikke laste kartdata';
   console.error(err);
+  if (window.parent !== window) {
+    try {
+      window.parent.postMessage({ type: 'bcm:error', message: String(err?.message || err) }, '*');
+    } catch (_) {}
+  }
   throw err;
 }
 

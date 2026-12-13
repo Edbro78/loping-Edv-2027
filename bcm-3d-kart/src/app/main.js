@@ -723,7 +723,8 @@ function buildTrees() {
   const PAL = [['#5c8a3a', '#6e9a42', '#4f7a33', '#7a9e44', '#8a9a3e', '#668f3c'], ['#3d7046', '#467a4c', '#36673f', '#4f8050', '#41744a'], ['#5f8248', '#6a8c50', '#567a42', '#73924f'], ['#7fa04a', '#8bab52', '#6f9142', '#9ab65c', '#a6b85a']];
   const CH = 400; const chunks = new Map();
   let cleared = 0;
-  for (let i = 0; i < n; i++) { const x = T[i * 4] / 2, y = T[i * 4 + 1] / 2; if (!inGrid(x, y)) continue;
+  const treeStep = isMobile ? 4 : 1;
+  for (let i = 0; i < n; i += treeStep) { const x = T[i * 4] / 2, y = T[i * 4 + 1] / 2; if (!inGrid(x, y)) continue;
     { const [dr, along] = distRoute(x, y, 30); if (dr < 22 && along > 3400 && along < 10300) { cleared++; continue; } } // open view of the course along Fjellveien
     if (nearFunicular(x, y, 9)) { cleared++; continue; } // open strip along Fløibanen
     if (inShoreGravel(x, y)) { cleared++; continue; } // gravel/stone shore at Store Lungegårdsvann
@@ -3074,4 +3075,12 @@ async function boot() {
   window.__api = { lmStats: () => LM.stats, stationInfo: () => stationInfo, buildingStats: () => buildingStats, scene, routeMat, THREE, state, setMode, applyLight, camera, controls, route, hAt, pointAt, render: () => renderer.render(scene, camera), frame, settle: (n = 40) => { camInit = false; for (let i = 0; i < n; i++) frame(0.05); } };
   requestAnimationFrame(tick);
 }
-boot().catch((e) => { setStatus('Feil: ' + e.message); console.error(e); });
+boot().catch((e) => {
+  setStatus('Feil: ' + e.message);
+  console.error(e);
+  if (window.parent !== window) {
+    try {
+      window.parent.postMessage({ type: 'bcm:error', message: e.message }, '*');
+    } catch (_) {}
+  }
+});

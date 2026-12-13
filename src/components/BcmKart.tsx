@@ -16,26 +16,22 @@ export interface BcmKartHandle {
 }
 
 export interface BcmKartProps {
-  /** Er kartet synlig nå? Iframen opprettes første gang dette blir true, og kartet pauser når det blir false. */
   aktiv: boolean;
-  /** URL til den ferdige kartfila. Standard: public/bcm/bergen-city-marathon-3d.html. */
   src?: string;
-  /** Kameravisning ved oppstart. Standard: 'overview'. */
   startModus?: BcmKartModus;
-  /** Kalles én gang når kartet er ferdig lastet. */
   onKlar?: () => void;
-  /** Løpeplanen som infoboksen og flyturen skal vise. Null mens planen lastes. */
   race?: RacePayload | null;
-  /** Tekst i boksen til planen er klar. */
   raceWaiting?: string;
   className?: string;
 }
 
 type TilKart = { type: 'bcm:pause' } | { type: 'bcm:resume' } | { type: 'bcm:mode'; mode: BcmKartModus };
 
-const STANDARD_SRC = publicUrl(`bcm/bergen-city-marathon-3d.html?v=${KART_HTML_VER}`);
+export function kartPageUrl(): string {
+  return publicUrl(`bcm/bergen-city-marathon-3d.html?v=${KART_HTML_VER}`);
+}
 
-/** Mobilnettlesere (Safari, Vivaldi, Chrome på telefon). */
+/** Mobilnettlesere (Safari, Chrome, Vivaldi på telefon/nettbrett). */
 export function isPhoneLike(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   return (
@@ -45,33 +41,30 @@ export function isPhoneLike(): boolean {
 }
 
 /**
- * Bergen City Marathon 3D-kart i en iframe.
- * Iframen holder kartets egen CSS/JS helt adskilt fra dashboardet.
+ * Desktop: 3D-kart i iframe. Mobil: egen fullskjerms-side (iframe + React krasjer Chrome/Safari).
  */
 const BcmKart = forwardRef<BcmKartHandle, BcmKartProps>(function BcmKart(
-  { aktiv, src = STANDARD_SRC, startModus = 'overview', onKlar, race = null, raceWaiting = '', className },
+  { aktiv, src = kartPageUrl(), startModus = 'overview', onKlar, race = null, raceWaiting = '', className },
   ref,
 ) {
   const m = useUi();
   const phone = isPhoneLike();
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const [mobilKlar, setMobilKlar] = useState(!phone);
   const [opprettet, setOpprettet] = useState(aktiv && !phone);
   const [klar, setKlar] = useState(false);
+  const [feil, setFeil] = useState('');
   const onKlarRef = useRef(onKlar);
   onKlarRef.current = onKlar;
 
   useEffect(() => {
-    if (aktiv && mobilKlar) {
-      setOpprettet(true);
-      return;
-    }
-    if (!aktiv && phone) {
+    if (phone) return;
+    if (aktiv) setOpprettet(true);
+    else {
       setOpprettet(false);
       setKlar(false);
-      setMobilKlar(false);
+      setFeil('');
     }
-  }, [aktiv, mobilKlar, phone]);
+  }, [aktiv, phone]);
 
   const send = useCallback((melding: TilKart) => {
     frameRef.current?.contentWindow?.postMessage(melding, window.location.origin === 'null' ? '*' : window.location.origin);
@@ -80,14 +73,19 @@ const BcmKart = forwardRef<BcmKartHandle, BcmKartProps>(function BcmKart(
   useEffect(() => {
     const vedMelding = (e: MessageEvent) => {
       if (e.source !== frameRef.current?.contentWindow) return;
-      if ((e.data as { type?: string } | null)?.type === 'bcm:ready') {
+      const type = (e.data as { type?: string } | null)?.type;
+      if (type === 'bcm:ready') {
         setKlar(true);
+        setFeil('');
         onKlarRef.current?.();
+      }
+      if (type === 'bcm:error') {
+        setFeil((e.data as { message?: string }).message || m.raceMap.loadFailed);
       }
     };
     window.addEventListener('message', vedMelding);
     return () => window.removeEventListener('message', vedMelding);
-  }, []);
+  }, [m.raceMap.loadFailed]);
 
   useEffect(() => {
     if (klar && startModus !== 'overview') send({ type: 'bcm:mode', mode: startModus });
@@ -98,11 +96,12 @@ const BcmKart = forwardRef<BcmKartHandle, BcmKartProps>(function BcmKart(
   }, [aktiv, klar, send]);
 
   useEffect(() => {
+    if (phone) return;
     const frame = frameRef.current;
     const win = frame?.contentWindow as { __api?: unknown } | null;
     if (!frame || !win?.__api) return;
     applyRaceToFrame(frame, race, raceWaiting);
-  }, [klar, opprettet, race, raceWaiting]);
+  }, [klar, opprettet, race, raceWaiting, phone]);
 
   useImperativeHandle(
     ref,
@@ -114,19 +113,21 @@ const BcmKart = forwardRef<BcmKartHandle, BcmKartProps>(function BcmKart(
     [send],
   );
 
-  const visMobilStart = aktiv && phone && !mobilKlar;
+  if (phone && aktiv) {
+    return (
+      <div className={['bcm-kart', 'bcm-kart--mobil-ekstern', className].filter(Boolean).join(' ')}>
+        <p className="bcm-kart__mobil-start-title">{m.raceMap.mobileStartTitle}</p>
+        <p className="bcm-kart__mobil-start-body">{m.raceMap.mobileExternalBody}</p>
+        <a className="btn primary bcm-kart__mobil-start-btn" href={src}>
+          {m.raceMap.mobileOpenFullscreen}
+        </a>
+        <p className="bcm-kart__mobil-start-hint">{m.raceMap.mobileOpenHint}</p>
+      </div>
+    );
+  }
 
   return (
     <div className={['bcm-kart', className].filter(Boolean).join(' ')}>
-      {visMobilStart && (
-        <div className="bcm-kart__mobil-start">
-          <p className="bcm-kart__mobil-start-title">{m.raceMap.mobileStartTitle}</p>
-          <p className="bcm-kart__mobil-start-body">{m.raceMap.mobileStartBody}</p>
-          <button type="button" className="btn primary bcm-kart__mobil-start-btn" onClick={() => setMobilKlar(true)}>
-            {m.raceMap.mobileStartBtn}
-          </button>
-        </div>
-      )}
       {opprettet && (
         <iframe
           ref={frameRef}
@@ -137,7 +138,15 @@ const BcmKart = forwardRef<BcmKartHandle, BcmKartProps>(function BcmKart(
           allowFullScreen
         />
       )}
-      {opprettet && !klar && <div className="bcm-kart__laster">Laster 3D-kart …</div>}
+      {opprettet && !klar && !feil && <div className="bcm-kart__laster">Laster 3D-kart …</div>}
+      {feil && (
+        <div className="bcm-kart__feil">
+          <p>{feil}</p>
+          <a className="btn primary" href={src} target="_blank" rel="noopener noreferrer">
+            {m.raceMap.mobileOpenFullscreen}
+          </a>
+        </div>
+      )}
     </div>
   );
 });

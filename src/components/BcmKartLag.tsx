@@ -4,7 +4,7 @@ import { buildRacePayload } from '../lib/raceMap';
 import { useUi } from '../i18n/useUi';
 import { useActivePlan } from '../state/active';
 import { usePlan } from '../state/plan';
-import BcmKart, { type BcmKartHandle, type BcmKartProps } from './BcmKart';
+import BcmKart, { type BcmKartHandle, type BcmKartProps, isPhoneLike } from './BcmKart';
 
 export interface BcmKartLagProps extends Omit<BcmKartProps, 'aktiv'> {
   /** Ruten der kartfanen vises. Standard: '/kart'. Underruter (f.eks. /kart/noe) teller også. */
@@ -23,10 +23,12 @@ const BcmKartLag = forwardRef<BcmKartHandle, BcmKartLagProps>(function BcmKartLa
   const { plan } = useActivePlan();
   const { state } = usePlan();
   const ui = useUi();
+  const phone = isPhoneLike();
   const race = useMemo(
-    () => (plan ? buildRacePayload(plan, state.drink, ui) : null),
-    [plan, state.drink, state.stopOn, ui],
+    () => (plan && !phone ? buildRacePayload(plan, state.drink, ui) : null),
+    [plan, state.drink, state.stopOn, ui, phone],
   );
+  if (!aktiv && phone) return null;
   return (
     <div className={aktiv ? 'bcm-kart-lag' : 'bcm-kart-lag bcm-kart-lag--skjult'} aria-hidden={!aktiv}>
       <BcmKart ref={ref} aktiv={aktiv} race={race} raceWaiting={ui.raceMap.waiting} {...rest} />

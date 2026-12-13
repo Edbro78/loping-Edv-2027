@@ -167,6 +167,11 @@ export const ui = {
       mobileStartBody:
         'På mobil lastes kartet først når du trykker under. Hold fanen åpen under lasting (30–60 s).',
       mobileStartBtn: 'Last inn 3D-kart',
+      mobileExternalBody:
+        'På mobil åpnes 3D-kartet på en egen side uten meny — det er mer stabilt i Chrome og Safari enn innebygd visning.',
+      mobileOpenFullscreen: 'Åpne 3D-kart',
+      mobileOpenHint: 'Bruk nettleserens tilbake-knapp for å returnere til løpeguiden.',
+      loadFailed: 'Kartet kunne ikke lastes i denne visningen.',
     },
     terrain: {
       climb: 'Klatring',
@@ -849,6 +854,11 @@ export const ui = {
       mobileStartTitle: '3D map uses a lot of memory',
       mobileStartBody: 'On mobile the map loads only after you tap below. Keep this tab open while loading (30–60 s).',
       mobileStartBtn: 'Load 3D map',
+      mobileExternalBody:
+        'On mobile the 3D map opens on its own page without the site menu — more stable in Chrome and Safari than an embedded view.',
+      mobileOpenFullscreen: 'Open 3D map',
+      mobileOpenHint: 'Use the browser back button to return to the guide.',
+      loadFailed: 'The map could not load in this view.',
     },
     terrain: {
       climb: 'Climbing',
