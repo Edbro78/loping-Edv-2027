@@ -1,6 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { publicUrl } from '../config';
 import { KART_HTML_VER } from '../kartBuild';
+import { useUi } from '../i18n/useUi';
 import { applyRaceToFrame } from '../lib/raceMapFrame';
 import type { RacePayload } from '../lib/raceMap';
 
@@ -34,12 +35,12 @@ type TilKart = { type: 'bcm:pause' } | { type: 'bcm:resume' } | { type: 'bcm:mod
 
 const STANDARD_SRC = publicUrl(`bcm/bergen-city-marathon-3d.html?v=${KART_HTML_VER}`);
 
-/** iOS (WebKit) krasjer om WebGL-iframes lever videre i bakgrunnen («gjentagende problem»). */
-function isIosWebKit(): boolean {
-  if (typeof navigator === 'undefined') return false;
+/** Mobilnettlesere (Safari, Vivaldi, Chrome på telefon). */
+export function isPhoneLike(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   return (
-    /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+    /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+    window.matchMedia('(max-width: 840px) and (pointer: coarse)').matches
   );
 }
 
@@ -51,30 +52,31 @@ const BcmKart = forwardRef<BcmKartHandle, BcmKartProps>(function BcmKart(
   { aktiv, src = STANDARD_SRC, startModus = 'overview', onKlar, race = null, raceWaiting = '', className },
   ref,
 ) {
+  const m = useUi();
+  const phone = isPhoneLike();
   const frameRef = useRef<HTMLIFrameElement>(null);
-  const [opprettet, setOpprettet] = useState(aktiv); // lazy-load: iframen lages først når kartet vises
+  const [mobilKlar, setMobilKlar] = useState(!phone);
+  const [opprettet, setOpprettet] = useState(aktiv && !phone);
   const [klar, setKlar] = useState(false);
   const onKlarRef = useRef(onKlar);
   onKlarRef.current = onKlar;
-  const unloadOffscreen = isIosWebKit();
 
   useEffect(() => {
-    if (aktiv) {
+    if (aktiv && mobilKlar) {
       setOpprettet(true);
       return;
     }
-    if (unloadOffscreen) {
+    if (!aktiv && phone) {
       setOpprettet(false);
       setKlar(false);
+      setMobilKlar(false);
     }
-  }, [aktiv, unloadOffscreen]);
+  }, [aktiv, mobilKlar, phone]);
 
   const send = useCallback((melding: TilKart) => {
-    // Samme origin som dashboardet: send bare til den
     frameRef.current?.contentWindow?.postMessage(melding, window.location.origin === 'null' ? '*' : window.location.origin);
   }, []);
 
-  // Kartet sier fra med 'bcm:ready' når det er ferdig lastet
   useEffect(() => {
     const vedMelding = (e: MessageEvent) => {
       if (e.source !== frameRef.current?.contentWindow) return;
@@ -87,12 +89,10 @@ const BcmKart = forwardRef<BcmKartHandle, BcmKartProps>(function BcmKart(
     return () => window.removeEventListener('message', vedMelding);
   }, []);
 
-  // Startvisning når kartet er klart
   useEffect(() => {
     if (klar && startModus !== 'overview') send({ type: 'bcm:mode', mode: startModus });
   }, [klar, startModus, send]);
 
-  // Pause når skjult, fortsett når synlig (sparer CPU/GPU)
   useEffect(() => {
     if (klar) send({ type: aktiv ? 'bcm:resume' : 'bcm:pause' });
   }, [aktiv, klar, send]);
@@ -114,8 +114,19 @@ const BcmKart = forwardRef<BcmKartHandle, BcmKartProps>(function BcmKart(
     [send],
   );
 
+  const visMobilStart = aktiv && phone && !mobilKlar;
+
   return (
     <div className={['bcm-kart', className].filter(Boolean).join(' ')}>
+      {visMobilStart && (
+        <div className="bcm-kart__mobil-start">
+          <p className="bcm-kart__mobil-start-title">{m.raceMap.mobileStartTitle}</p>
+          <p className="bcm-kart__mobil-start-body">{m.raceMap.mobileStartBody}</p>
+          <button type="button" className="btn primary bcm-kart__mobil-start-btn" onClick={() => setMobilKlar(true)}>
+            {m.raceMap.mobileStartBtn}
+          </button>
+        </div>
+      )}
       {opprettet && (
         <iframe
           ref={frameRef}
@@ -126,7 +137,7 @@ const BcmKart = forwardRef<BcmKartHandle, BcmKartProps>(function BcmKart(
           allowFullScreen
         />
       )}
-      {!klar && <div className="bcm-kart__laster">Laster 3D-kart …</div>}
+      {opprettet && !klar && <div className="bcm-kart__laster">Laster 3D-kart …</div>}
     </div>
   );
 });

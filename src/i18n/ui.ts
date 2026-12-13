@@ -163,6 +163,10 @@ export const ui = {
       round: 'Runde',
       waiting: 'Løpeplanen lastes …',
       hereLabel: 'NÅ',
+      mobileStartTitle: '3D-kart bruker mye minne',
+      mobileStartBody:
+        'På mobil lastes kartet først når du trykker under. Hold fanen åpen under lasting (30–60 s).',
+      mobileStartBtn: 'Last inn 3D-kart',
     },
     terrain: {
       climb: 'Klatring',
@@ -842,6 +846,9 @@ export const ui = {
       round: 'Lap',
       waiting: 'Loading the race plan …',
       hereLabel: 'NOW',
+      mobileStartTitle: '3D map uses a lot of memory',
+      mobileStartBody: 'On mobile the map loads only after you tap below. Keep this tab open while loading (30–60 s).',
+      mobileStartBtn: 'Load 3D map',
     },
     terrain: {
       climb: 'Climbing',

@@ -29,7 +29,7 @@ const isMobile =
   /Android/i.test(navigator.userAgent) ||
   Math.min(screen.width, screen.height) < 600 ||
   window.matchMedia('(max-width: 840px), (pointer: coarse)').matches;
-const DETAIL = isMobile ? 0.65 : 1.4; // lavere LOD på mobil/Safari (WebGL-minne)
+const DETAIL = isMobile ? 0.35 : 1.4; // lav LOD på mobil — ellers krasjer Safari/Vivaldi (OOM)
 
 // ---------------------------------------------------------------- renderer
 let renderer;
@@ -1223,7 +1223,8 @@ function buildCourseDetail() {
   const spect = new PeopleCrowd('spect', 16, 260, 2600);
   const vols = new PeopleCrowd('vol', 3, 260, 2600);
   let nf = 0, ns = 0;
-  for (let i = 0; i < N; i += 1) {
+  const routeStep = isMobile ? 4 : 1;
+  for (let i = 0; i < N; i += routeStep) {
     const d = dist[i]; const p = pts[i]; const [dx, dz] = dirAt(i); const z = zone(d);
     const urban = dens(p.x, -p.z) >= 3;
     if (!(urban || z)) { // forest stretches: occasional small groups of spectators / hikers
@@ -2973,9 +2974,13 @@ function frame(dt) {
   }
   sunLight.position.set(focus.x + sun.x * sd, focus.y + sun.y * sd, focus.z + sun.z * sd); sunLight.target.position.copy(focus); sunLight.target.updateMatrixWorld();
   const cp = camera.position;
-  updateTrees(cp, state.t); updateFloibanen(state.t); updateRailTrains(dt); updatePort(state.t);
-  if (cloudGroup) for (const c of cloudGroup.children) { c.position.x += c.userData.v * dt; if (c.position.x > FX1) c.position.x = FX0; c.material.color.setScalar(1); }
-  courseUniforms.uTime.value = state.t; updateBoats(dt, state.t); updateRunners(state.t); updateCourseChunks(cp); drawClocks(state.d / 5.6);
+  updateTrees(cp, state.t); updateFloibanen(state.t);
+  if (!isMobile) {
+    updateRailTrains(dt); updatePort(state.t);
+    if (cloudGroup) for (const c of cloudGroup.children) { c.position.x += c.userData.v * dt; if (c.position.x > FX1) c.position.x = FX0; c.material.color.setScalar(1); }
+    updateBoats(dt, state.t);
+  }
+  courseUniforms.uTime.value = state.t; updateRunners(state.t); updateCourseChunks(cp); drawClocks(state.d / 5.6);
   for (const m of stationMarkers) { m.children[0].rotation.y = state.t * 0.8; m.children[0].position.y = Math.sin(state.t * 1.6) * 0.6; }
   if (balloonGroup) { balloonGroup.children.forEach((b, k) => { b.position.y += Math.sin(state.t * 1.3 + k) * 0.004; }); }
   // HUD
@@ -2984,7 +2989,7 @@ function frame(dt) {
   { const nx = stationInfo.find((s) => s.d > state.d); const el = $('nextst'); if (el) el.textContent = nx ? `💧 Neste drikkestasjon: ${nx.name} om ${nx.d - state.d > 950 ? ((nx.d - state.d) / 1000).toFixed(1).replace('.', ',') + ' km' : Math.round(nx.d - state.d) + ' m'}` : '🏁 Ingen flere drikkestasjoner – mål!'; }
   const remain = (route.total - state.d) / state.speed; $('eta').textContent = state.playing ? `${Math.floor(remain / 60)}:${String(Math.floor(remain % 60)).padStart(2, '0')} igjen` : '';
   drawProfile(state.d);
-  updateLabels();
+  if (!isMobile || (Math.floor(state.t * 8) % 4) === 0) updateLabels();
   renderFrame();
 }
 
@@ -2995,11 +3000,11 @@ async function boot() {
   const terr = buildTerrain();
   applyLight();
   setStatus('Tegner kartteksturer (veier, parker, vann) …'); await nextFrame();
-  const longSide = isMobile ? 2048 : Math.min(maxTex, 8192);
+  const longSide = isMobile ? 1024 : Math.min(maxTex, 8192);
   const cw = CX1 - CX0, chh = CY1 - CY0; const sCore = longSide / Math.max(cw, chh);
   const coreCv = drawMap(Math.round(cw * sCore), Math.round(chh * sCore), CX0, CY0, CX1, CY1, true);
   await nextFrame();
-  const farSide = isMobile ? 512 : 1024;
+  const farSide = isMobile ? 384 : 1024;
   const farCv = drawMap(farSide, farSide, FX0, FY0, FX1, FY1, false);
   const mkTex = (cv) => {
     const t = new THREE.CanvasTexture(cv);
@@ -3030,15 +3035,37 @@ async function boot() {
   waterNormal = buildWater();
   setStatus('Legger løypa …'); await nextFrame();
   prepRoute(); buildRouteMesh(); buildLabels(); window.__floiLen = buildFloibanen();
-  setStatus('Pynter fasader langs løypa (balkonger, markiser) …'); await nextFrame();
-  buildFacadeDetail();
+  if (!isMobile) {
+    setStatus('Pynter fasader langs løypa (balkonger, markiser) …'); await nextFrame();
+    buildFacadeDetail();
+  }
   setStatus('Setter opp gjerder, flagg, drikkestasjoner, publikum og løpere …'); await nextFrame();
-  if (!waterPolys.length) buildWaterIndex(); buildFishMarketStalls(); buildBryggenDeck(); window.__shoreRocks = buildLungegardShore(); window.__graves = buildCemeteries(); window.__trains = buildRailTrains(); window.__football = buildFootball(); window.__port = buildContainerPort(); const cs = buildCourseDetail(); window.__course = cs;
-  setStatus('Legger båter til kai, ankrer opp skip og setter ferjene i rute …'); await nextFrame();
-  buildBoats();
+  if (!waterPolys.length) buildWaterIndex();
+  if (!isMobile) {
+    buildFishMarketStalls();
+    buildBryggenDeck();
+    window.__shoreRocks = buildLungegardShore();
+    window.__graves = buildCemeteries();
+    window.__trains = buildRailTrains();
+    window.__football = buildFootball();
+    window.__port = buildContainerPort();
+  }
+  const cs = buildCourseDetail();
+  window.__course = cs;
+  if (!isMobile) {
+    setStatus('Legger båter til kai, ankrer opp skip og setter ferjene i rute …'); await nextFrame();
+    buildBoats();
+  }
   $('total').textContent = fmtKm(route.total);
   buildMapBase(); setupComposer(); drawProfileBase(); bindUI(); syncCanvasSize(); setMode('overview'); applyLight();
-  $('stats').textContent = `${D.nb.toLocaleString('no')} bygg (${buildingStats.pitched.toLocaleString('no')} med saltak/valmtak, ${buildingStats.chimneys.toLocaleString('no')} piper, ${(buildingStats.dormers||0).toLocaleString('no')} takarker, ${(buildingStats.doors||0).toLocaleString('no')} inngangsdører, ${(buildingStats.cornices||0).toLocaleString('no')} gesimser, ${(buildingStats.solar||0).toLocaleString('no')} solcellepaneler) · ${nt.toLocaleString('no')} trær i 4 arter · ${roadInfo.roads.toLocaleString('no')} veier/stier i 3D · ${roadInfo.lamps.toLocaleString('no')} gatelys · langs løypa: ${cs.spectators.toLocaleString('no')} tilskuere (${cs.standSeats} på tribuner), ${Math.round(700 * DETAIL)} løpere, ${cs.fences.toLocaleString('no')} gjerder, ${cs.flags} flagg, ${cs.balconies.toLocaleString('no')} balkonger, ${cs.cars.toLocaleString('no')} parkerte biler, ${cs.furniture.toLocaleString('no')} gatemøbler · ${cs.boats} båter, ${cs.ships} skip, ${cs.movers} i fart`;
+  const statsEl = $('stats');
+  if (statsEl) {
+    if (isMobile) statsEl.style.display = 'none';
+    else {
+      statsEl.style.display = '';
+      statsEl.textContent = `${D.nb.toLocaleString('no')} bygg (${buildingStats.pitched.toLocaleString('no')} med saltak/valmtak, ${buildingStats.chimneys.toLocaleString('no')} piper, ${(buildingStats.dormers||0).toLocaleString('no')} takarker, ${(buildingStats.doors||0).toLocaleString('no')} inngangsdører, ${(buildingStats.cornices||0).toLocaleString('no')} gesimser, ${(buildingStats.solar||0).toLocaleString('no')} solcellepaneler) · ${nt.toLocaleString('no')} trær i 4 arter · ${roadInfo.roads.toLocaleString('no')} veier/stier i 3D · ${roadInfo.lamps.toLocaleString('no')} gatelys · langs løypa: ${cs.spectators.toLocaleString('no')} tilskuere (${cs.standSeats} på tribuner), ${Math.round(700 * DETAIL)} løpere, ${cs.fences.toLocaleString('no')} gjerder, ${cs.flags} flagg, ${cs.balconies.toLocaleString('no')} balkonger, ${cs.cars.toLocaleString('no')} parkerte biler, ${cs.furniture.toLocaleString('no')} gatemøbler · ${cs.boats} båter, ${cs.ships} skip, ${cs.movers} i fart`;
+    }
+  }
   $('loading').classList.add('done');
   window.__ready = true;
   // ---- dashboard embedding: the host page can pause/resume via postMessage; we announce when ready

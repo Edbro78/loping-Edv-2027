@@ -12,7 +12,7 @@ type Fly = {
   lastD: number;
   continuing: boolean;
   activeSeg: number;
-  pollId?: ReturnType<typeof setInterval>;
+  pollId?: number;
 };
 
 const flies = new WeakMap<HTMLIFrameElement, Fly>();
@@ -153,16 +153,18 @@ function sync(doc: Document, api: MapApi, fly: Fly) {
   fly.lastD = api.state.d;
 }
 
-function ensureRacePoll(frame: HTMLIFrameElement, win: Window, doc: Document) {
+function ensureRacePoll(frame: HTMLIFrameElement, doc: Document) {
   const fly = flies.get(frame);
   if (!fly || fly.pollId != null) return;
-  // Polling i stedet for MutationObserver — hvert km-tekstskifte (60 fps) kan låse mobilnettlesere.
+  const narrow = (doc.defaultView?.innerWidth ?? 9999) <= 840;
+  const ms = narrow ? 500 : 200;
   fly.pollId = window.setInterval(() => {
     const current = flies.get(frame);
     const live = (frame.contentWindow as (Window & { __api?: MapApi }) | null)?.__api;
     if (!current?.race || !live) return;
+    if (!live.state.playing && narrow) return;
     sync(doc, live, current);
-  }, 200);
+  }, ms);
 }
 
 /** Skriver løpeplanen inn i kartets infoboks og i tallene under flyturen. */
@@ -183,7 +185,7 @@ export function applyRaceToFrame(frame: HTMLIFrameElement, race: RacePayload | n
       if (!current || !live) return;
       if (current.lastD > live.route.total - 40 && live.state.d < 40) current.lap = 0;
     });
-    ensureRacePoll(frame, win, doc);
+    ensureRacePoll(frame, doc);
   }
   if (fly.race?.full !== race?.full) fly.lap = 0;
   fly.race = race;

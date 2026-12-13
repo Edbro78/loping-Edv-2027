@@ -66,9 +66,42 @@
 .bcm-kart__laster {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: grid;
   place-items: center;
   color: #666;
   font: 500 15px/1.4 system-ui, sans-serif;
   pointer-events: none;
+  background: rgb(233 231 226 / 0.92);
+}
+
+.bcm-kart__mobil-start {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: #e9e7e2;
+}
+.bcm-kart__mobil-start-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--c-fjord, #12304a);
+}
+.bcm-kart__mobil-start-body {
+  margin: 0;
+  max-width: 22rem;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #4a5563;
+}
+.bcm-kart__mobil-start-btn {
+  margin-top: 8px;
+  min-width: min(100%, 260px);
 }
