@@ -21,17 +21,48 @@ function b64i16(s) {
 }
 function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 
-const DETAIL = 1.4; // global level-of-detail factor (+40 %)
-const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 600;
+const isIOS =
+  /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isMobile =
+  isIOS || /Android/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 600;
+/** Lavere detalj på mobil/Safari — ellers tar WebGL for mye minne og Safari viser «gjentagende problem». */
+const DETAIL = isMobile ? 0.65 : 1.4;
 
 // ---------------------------------------------------------------- renderer
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance', logarithmicDepthBuffer: true, preserveDrawingBuffer: false });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, isMobile ? 1.5 : 1.75));
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({
+    antialias: !isMobile,
+    powerPreference: isMobile ? 'low-power' : 'high-performance',
+    // logarithmicDepthBuffer er tungt og ustabilt på iOS Safari
+    logarithmicDepthBuffer: !isMobile,
+    preserveDrawingBuffer: false,
+    failIfMajorPerformanceCaveat: false,
+  });
+} catch (err) {
+  setStatus('Denne enheten støtter ikke 3D-kartet (WebGL).');
+  throw err;
+}
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.55;
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.domElement.addEventListener(
+  'webglcontextlost',
+  (e) => {
+    e.preventDefault();
+    window.__pause = true;
+    const box = $('loading');
+    if (box) {
+      box.classList.remove('done');
+      setStatus('Lite minne — last siden på nytt for å åpne 3D-kartet.');
+    }
+  },
+  false,
+);
 $('app').appendChild(renderer.domElement);
 const maxTex = renderer.capabilities.maxTextureSize;
 
@@ -94,11 +125,20 @@ const [CX0, CY0, CX1, CY1] = D.core; const [FX0, FY0, FX1, FY1] = D.full;
 const sky = new Sky(); sky.scale.setScalar(50000); scene.add(sky);
 const sun = new THREE.Vector3();
 const sunLight = new THREE.DirectionalLight(0xfff1dc, 3.2);
-sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(isMobile ? 1024 : 4096, isMobile ? 1024 : 4096);
-const SH_EXT = 900 * Math.sqrt(DETAIL);
-const SC = sunLight.shadow.camera; SC.left = -SH_EXT; SC.right = SH_EXT; SC.top = SH_EXT; SC.bottom = -SH_EXT; SC.near = 10; SC.far = 6000;
-sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 1.2;
+sunLight.castShadow = !isMobile;
+if (!isMobile) {
+  sunLight.shadow.mapSize.set(4096, 4096);
+  const SH_EXT = 900 * Math.sqrt(DETAIL);
+  const SC = sunLight.shadow.camera;
+  SC.left = -SH_EXT;
+  SC.right = SH_EXT;
+  SC.top = SH_EXT;
+  SC.bottom = -SH_EXT;
+  SC.near = 10;
+  SC.far = 6000;
+  sunLight.shadow.bias = -0.0004;
+  sunLight.shadow.normalBias = 1.2;
+}
 scene.add(sunLight); scene.add(sunLight.target);
 const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x5a5040, 1.1); scene.add(hemi);
 scene.fog = new THREE.FogExp2(0xbfd3e6, 0.00006);
@@ -2857,7 +2897,17 @@ function bindUI() {
   document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
   $('hide').onclick = () => document.body.classList.toggle('clean');
   window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); $('play').click(); } if (e.key === 'h') $('hide').click(); });
-  window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); if (composer) composer.setSize(window.innerWidth, window.innerHeight); drawProfileBase(); });
+  const onResize = () => {
+    const w = window.visualViewport?.width || window.innerWidth;
+    const h = window.visualViewport?.height || window.innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false);
+    if (composer) composer.setSize(w, h);
+    drawProfileBase();
+  };
+  window.addEventListener('resize', onResize);
+  window.visualViewport?.addEventListener('resize', onResize);
 }
 
 let waterNormal;
@@ -2903,13 +2953,20 @@ async function boot() {
   const terr = buildTerrain();
   applyLight();
   setStatus('Tegner kartteksturer (veier, parker, vann) …'); await nextFrame();
-  const longSide = isMobile ? 4096 : Math.min(maxTex, 8192);
+  const longSide = isMobile ? 2048 : Math.min(maxTex, 8192);
   const cw = CX1 - CX0, chh = CY1 - CY0; const sCore = longSide / Math.max(cw, chh);
   const coreCv = drawMap(Math.round(cw * sCore), Math.round(chh * sCore), CX0, CY0, CX1, CY1, true);
   await nextFrame();
-  const farSide = 1024;
+  const farSide = isMobile ? 512 : 1024;
   const farCv = drawMap(farSide, farSide, FX0, FY0, FX1, FY1, false);
-  const mkTex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; return t; };
+  const mkTex = (cv) => {
+    const t = new THREE.CanvasTexture(cv);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = isMobile ? 1 : renderer.capabilities.getMaxAnisotropy();
+    t.generateMipmaps = !isMobile;
+    t.minFilter = isMobile ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
+    return t;
+  };
   const detailTex = canvasTex(256, 256, (g) => { const img = g.createImageData(256, 256); for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { let v = 0, a = 1, f = 1; for (let o = 0; o < 4; o++) { v += a * (Math.sin((x * f) * 6.283 / 256 * 3 + o * 1.7 + Math.sin(y * f * 6.283 / 256 * 2 + o)) * Math.cos((y * f) * 6.283 / 256 * 4 + o * 2.3)); a *= 0.55; f *= 2; } const n = Math.random() * 0.35; const c = 128 + (v * 0.45 + n - 0.17) * 160; const i = (y * 256 + x) * 4; img.data[i] = img.data[i + 1] = img.data[i + 2] = c; img.data[i + 3] = 255; } g.putImageData(img, 0, 0); }, true, false);
   detailTex.colorSpace = THREE.NoColorSpace;
   const tm = (tex) => { const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95, metalness: 0, alphaTest: 0.5 });
