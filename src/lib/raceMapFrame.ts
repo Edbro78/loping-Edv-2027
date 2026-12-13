@@ -146,9 +146,14 @@ function sync(doc: Document, api: MapApi, fly: Fly) {
   }
   if (activeIdx < 0 && rows.length && km >= race.distanceKm - 0.05) activeIdx = rows.length - 1;
   rows.forEach((row, i) => row.classList.toggle('is-here', i === activeIdx));
-  const narrow = ((doc.defaultView?.innerWidth) || 0) <= 700;
-  if (!narrow && activeIdx >= 0 && activeIdx !== fly.activeSeg && api.state.playing) {
-    rows[activeIdx].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  const ua = doc.defaultView?.navigator.userAgent ?? '';
+  // Safari/WebKit: scrollIntoView under WebGL kan gi svart skjerm (alle bredder, inkl. iPad).
+  const webkit = /AppleWebKit/i.test(ua) && !/Chrome|CriOS|FxiOS|EdgA|EdgiOS/i.test(ua);
+  if (!webkit && activeIdx >= 0 && activeIdx !== fly.activeSeg && api.state.playing) {
+    const title = doc.getElementById('title');
+    if (title && getComputedStyle(title).display !== 'none') {
+      rows[activeIdx].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
   }
   fly.activeSeg = activeIdx;
 

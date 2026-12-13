@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { publicUrl } from '../config';
+import { KART_HTML_VER } from '../kartBuild';
 import { applyRaceToFrame } from '../lib/raceMapFrame';
 import type { RacePayload } from '../lib/raceMap';
 
@@ -31,7 +32,7 @@ export interface BcmKartProps {
 
 type TilKart = { type: 'bcm:pause' } | { type: 'bcm:resume' } | { type: 'bcm:mode'; mode: BcmKartModus };
 
-const STANDARD_SRC = publicUrl('bcm/bergen-city-marathon-3d.html');
+const STANDARD_SRC = publicUrl(`bcm/bergen-city-marathon-3d.html?v=${KART_HTML_VER}`);
 
 /** iOS (WebKit) krasjer om WebGL-iframes lever videre i bakgrunnen («gjentagende problem»). */
 function isIosWebKit(): boolean {

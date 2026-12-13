@@ -21,22 +21,50 @@ function b64i16(s) {
 }
 function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 
-const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 600;
-const DETAIL = isMobile ? 0.65 : 1.4; // lavere LOD på mobil (WebGL-minne)
+const isIOS =
+  /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
+  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isMobile =
+  isIOS || /Android/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 600;
+const DETAIL = isMobile ? 0.65 : 1.4; // lavere LOD på mobil/Safari (WebGL-minne)
 
 // ---------------------------------------------------------------- renderer
-const renderer = new THREE.WebGLRenderer({
-  antialias: !isMobile,
-  powerPreference: isMobile ? 'low-power' : 'high-performance',
-  logarithmicDepthBuffer: !isMobile,
-  preserveDrawingBuffer: false,
-});
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({
+    antialias: !isMobile,
+    powerPreference: isMobile ? 'low-power' : 'high-performance',
+    logarithmicDepthBuffer: !isMobile,
+    preserveDrawingBuffer: false,
+    failIfMajorPerformanceCaveat: false,
+  });
+} catch (err) {
+  setStatus('Denne enheten støtter ikke 3D-kartet (WebGL).');
+  throw err;
+}
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.55;
 renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.domElement.addEventListener(
+  'webglcontextlost',
+  (e) => {
+    e.preventDefault();
+    window.__pause = true;
+    state.playing = false;
+    const box = $('loading');
+    if (box) {
+      box.classList.remove('done');
+      setStatus('Lite minne — last siden på nytt for å åpne 3D-kartet.');
+    }
+  },
+  false,
+);
+renderer.domElement.style.width = '100%';
+renderer.domElement.style.height = '100%';
+renderer.domElement.style.display = 'block';
 $('app').appendChild(renderer.domElement);
 const maxTex = renderer.capabilities.maxTextureSize;
 
@@ -2861,11 +2889,20 @@ function setMode(m) {
 // ---------------------------------------------------------------- UI
 function fmtKm(d) { return (d / 1000).toFixed(2).replace('.', ',') + ' km'; }
 function mergeOK() {}
+let syncCanvasSize = () => {};
+let lastCanvasW = 0;
+let lastCanvasH = 0;
 function bindUI() {
-  const syncCanvasSize = () => {
+  syncCanvasSize = () => {
     const host = $('app');
-    const w = Math.max(1, Math.floor(host?.clientWidth || window.innerWidth));
-    const h = Math.max(1, Math.floor(host?.clientHeight || window.innerHeight));
+    const vv = window.visualViewport;
+    const vw = Math.floor(vv?.width || window.innerWidth);
+    const vh = Math.floor(vv?.height || window.innerHeight);
+    const w = Math.max(1, Math.floor(host?.clientWidth || vw));
+    const h = Math.max(1, Math.floor(host?.clientHeight || vh));
+    if (w === lastCanvasW && h === lastCanvasH) return;
+    lastCanvasW = w;
+    lastCanvasH = h;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.75));
@@ -2880,6 +2917,16 @@ function bindUI() {
     if (state.d >= route.total - 1) state.d = 0;
     $('play').textContent = state.playing ? '❚❚ Pause' : '▶ Fly løypa';
     syncCanvasSize();
+    if (state.playing) {
+      camInit = false;
+      const kick = () => {
+        syncCanvasSize();
+        frame(1 / 60);
+        renderFrame();
+      };
+      if (isMobile) requestAnimationFrame(() => requestAnimationFrame(kick));
+      else kick();
+    }
   };
   $('speed').oninput = (e) => { state.speed = +e.target.value; $('speedv').textContent = state.speed + ' m/s'; };
   $('alt').oninput = (e) => { state.alt = +e.target.value; $('altv').textContent = state.alt + ' m'; };
@@ -2894,7 +2941,8 @@ function bindUI() {
 let waterNormal;
 function tick() {
   const now = performance.now(); const dt = Math.min(0.1, (now - state.last) / 1000); state.last = now;
-  if (!window.__pause && !document.hidden) frame(dt); // pause when hidden (dashboard tab) or told to by the host
+  const visible = document.visibilityState === 'visible';
+  if (!window.__pause && visible) frame(dt);
   requestAnimationFrame(tick);
 }
 function frame(dt) {
@@ -2906,10 +2954,12 @@ function frame(dt) {
   { const ref = state.mode === 'follow' ? rp : controls.target; const cd = camera.position.distanceTo(ref); routeMat.uniforms.uWidth.value = THREE.MathUtils.clamp(cd * 0.0045, 1.4, 30); }
   if (waterUniforms) waterUniforms.uTime.value = state.t;
   if (waterNormal) { waterNormal.offset.x = state.t * 0.004; waterNormal.offset.y = state.t * 0.0025; }
-  // shadow camera follows focus
   const focus = state.mode === 'follow' ? rp : controls.target; const sd = 2500;
-  { const alt = Math.max(20, camera.position.y - hMesh(camera.position.x, -camera.position.z)); const ext = THREE.MathUtils.clamp(alt * 2.6, 140, SH_EXT);
-    if (Math.abs(SC.right - ext) > 5) { SC.left = -ext; SC.right = ext; SC.top = ext; SC.bottom = -ext; SC.updateProjectionMatrix(); } }
+  if (sunLight.castShadow) {
+    const alt = Math.max(20, camera.position.y - hMesh(camera.position.x, -camera.position.z));
+    const ext = THREE.MathUtils.clamp(alt * 2.6, 140, SH_EXT);
+    if (Math.abs(SC.right - ext) > 5) { SC.left = -ext; SC.right = ext; SC.top = ext; SC.bottom = -ext; SC.updateProjectionMatrix(); }
+  }
   sunLight.position.set(focus.x + sun.x * sd, focus.y + sun.y * sd, focus.z + sun.z * sd); sunLight.target.position.copy(focus); sunLight.target.updateMatrixWorld();
   const cp = camera.position;
   updateTrees(cp, state.t); updateFloibanen(state.t); updateRailTrains(dt); updatePort(state.t);
@@ -2976,7 +3026,7 @@ async function boot() {
   setStatus('Legger båter til kai, ankrer opp skip og setter ferjene i rute …'); await nextFrame();
   buildBoats();
   $('total').textContent = fmtKm(route.total);
-  buildMapBase(); setupComposer(); drawProfileBase(); bindUI(); setMode('overview'); applyLight();
+  buildMapBase(); setupComposer(); drawProfileBase(); bindUI(); syncCanvasSize(); setMode('overview'); applyLight();
   $('stats').textContent = `${D.nb.toLocaleString('no')} bygg (${buildingStats.pitched.toLocaleString('no')} med saltak/valmtak, ${buildingStats.chimneys.toLocaleString('no')} piper, ${(buildingStats.dormers||0).toLocaleString('no')} takarker, ${(buildingStats.doors||0).toLocaleString('no')} inngangsdører, ${(buildingStats.cornices||0).toLocaleString('no')} gesimser, ${(buildingStats.solar||0).toLocaleString('no')} solcellepaneler) · ${nt.toLocaleString('no')} trær i 4 arter · ${roadInfo.roads.toLocaleString('no')} veier/stier i 3D · ${roadInfo.lamps.toLocaleString('no')} gatelys · langs løypa: ${cs.spectators.toLocaleString('no')} tilskuere (${cs.standSeats} på tribuner), ${Math.round(700 * DETAIL)} løpere, ${cs.fences.toLocaleString('no')} gjerder, ${cs.flags} flagg, ${cs.balconies.toLocaleString('no')} balkonger, ${cs.cars.toLocaleString('no')} parkerte biler, ${cs.furniture.toLocaleString('no')} gatemøbler · ${cs.boats} båter, ${cs.ships} skip, ${cs.movers} i fart`;
   $('loading').classList.add('done');
   window.__ready = true;
