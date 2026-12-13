@@ -62,7 +62,6 @@ const BcmKart = forwardRef<BcmKartHandle, BcmKartProps>(function BcmKart(
       setOpprettet(true);
       return;
     }
-    // På iOS: fjern iframe når fanen forlates, så WebGL-minnet frigjøres.
     if (unloadOffscreen) {
       setOpprettet(false);
       setKlar(false);

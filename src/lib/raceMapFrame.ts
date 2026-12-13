@@ -48,7 +48,8 @@ function paint(doc: Document, race: RacePayload | null, waiting: string) {
   let lead = title.querySelector<HTMLElement>('[data-race-lead]');
   let body = title.querySelector<HTMLElement>('[data-race-body]');
   const raceStyle =
-    '#title{max-width:460px;max-height:calc(100vh - 150px);overflow:auto}' +
+    '#title{max-width:460px;max-height:calc(100vh - 150px);overflow:auto;-webkit-overflow-scrolling:touch}' +
+    '@media (max-width:700px){#title{max-width:none;max-height:34vh}}' +
     '#title [data-race-lead]{opacity:.95}' +
     '#title [data-race-body]{margin-top:8px;font-size:12px;line-height:1.35}' +
     '#title .race-h{margin:10px 0 4px;font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}' +
@@ -145,7 +146,8 @@ function sync(doc: Document, api: MapApi, fly: Fly) {
   }
   if (activeIdx < 0 && rows.length && km >= race.distanceKm - 0.05) activeIdx = rows.length - 1;
   rows.forEach((row, i) => row.classList.toggle('is-here', i === activeIdx));
-  if (activeIdx >= 0 && activeIdx !== fly.activeSeg && api.state.playing) {
+  const narrow = ((doc.defaultView?.innerWidth) || 0) <= 700;
+  if (!narrow && activeIdx >= 0 && activeIdx !== fly.activeSeg && api.state.playing) {
     rows[activeIdx].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   }
   fly.activeSeg = activeIdx;

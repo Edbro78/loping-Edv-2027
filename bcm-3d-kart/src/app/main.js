@@ -21,48 +21,22 @@ function b64i16(s) {
 }
 function hash(n) { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); }
 
-const isIOS =
-  /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
-  (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-const isMobile =
-  isIOS || /Android/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 600;
-/** Lavere detalj på mobil/Safari — ellers tar WebGL for mye minne og Safari viser «gjentagende problem». */
-const DETAIL = isMobile ? 0.65 : 1.4;
+const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 600;
+const DETAIL = isMobile ? 0.65 : 1.4; // lavere LOD på mobil (WebGL-minne)
 
 // ---------------------------------------------------------------- renderer
-let renderer;
-try {
-  renderer = new THREE.WebGLRenderer({
-    antialias: !isMobile,
-    powerPreference: isMobile ? 'low-power' : 'high-performance',
-    // logarithmicDepthBuffer er tungt og ustabilt på iOS Safari
-    logarithmicDepthBuffer: !isMobile,
-    preserveDrawingBuffer: false,
-    failIfMajorPerformanceCaveat: false,
-  });
-} catch (err) {
-  setStatus('Denne enheten støtter ikke 3D-kartet (WebGL).');
-  throw err;
-}
+const renderer = new THREE.WebGLRenderer({
+  antialias: !isMobile,
+  powerPreference: isMobile ? 'low-power' : 'high-performance',
+  logarithmicDepthBuffer: !isMobile,
+  preserveDrawingBuffer: false,
+});
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.55;
 renderer.shadowMap.enabled = !isMobile;
 renderer.shadowMap.type = THREE.PCFShadowMap;
-renderer.domElement.addEventListener(
-  'webglcontextlost',
-  (e) => {
-    e.preventDefault();
-    window.__pause = true;
-    const box = $('loading');
-    if (box) {
-      box.classList.remove('done');
-      setStatus('Lite minne — last siden på nytt for å åpne 3D-kartet.');
-    }
-  },
-  false,
-);
 $('app').appendChild(renderer.domElement);
 const maxTex = renderer.capabilities.maxTextureSize;
 
@@ -126,19 +100,11 @@ const sky = new Sky(); sky.scale.setScalar(50000); scene.add(sky);
 const sun = new THREE.Vector3();
 const sunLight = new THREE.DirectionalLight(0xfff1dc, 3.2);
 sunLight.castShadow = !isMobile;
-if (!isMobile) {
-  sunLight.shadow.mapSize.set(4096, 4096);
-  const SH_EXT = 900 * Math.sqrt(DETAIL);
-  const SC = sunLight.shadow.camera;
-  SC.left = -SH_EXT;
-  SC.right = SH_EXT;
-  SC.top = SH_EXT;
-  SC.bottom = -SH_EXT;
-  SC.near = 10;
-  SC.far = 6000;
-  sunLight.shadow.bias = -0.0004;
-  sunLight.shadow.normalBias = 1.2;
-}
+if (!isMobile) sunLight.shadow.mapSize.set(4096, 4096);
+// SH_EXT må ligge i modul-scope: frame() bruker den alltid (ikke inne i if).
+const SH_EXT = 900 * Math.sqrt(DETAIL);
+const SC = sunLight.shadow.camera; SC.left = -SH_EXT; SC.right = SH_EXT; SC.top = SH_EXT; SC.bottom = -SH_EXT; SC.near = 10; SC.far = 6000;
+sunLight.shadow.bias = -0.0004; sunLight.shadow.normalBias = 1.2;
 scene.add(sunLight); scene.add(sunLight.target);
 const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x5a5040, 1.1); scene.add(hemi);
 scene.fog = new THREE.FogExp2(0xbfd3e6, 0.00006);
@@ -2863,10 +2829,12 @@ const state = { playing: false, d: 0, speed: 60, alt: 160, mode: 'overview', las
 const camPos = new THREE.Vector3(), camLook = new THREE.Vector3();
 let camInit = false;
 function followCamera(dt) {
-  const d = state.d; const alt = state.alt;
+  const d = state.d; const alt = Math.max(state.alt, isMobile ? 120 : 60);
   const back = alt * 1.35 + 60, ahead = 120 + alt * 0.4;
-  const pc = pointAt(d, route.smooth); const pb = pointAt(d - back, route.smooth), pa = pointAt(d + ahead, route.smooth);
-  const dir = new THREE.Vector3(pa.x - pb.x, 0, pa.z - pb.z).normalize();
+  const pc = pointAt(d, route.smooth); const pb = pointAt(Math.max(0, d - back), route.smooth), pa = pointAt(d + ahead, route.smooth);
+  const dir = new THREE.Vector3(pa.x - pb.x, 0, pa.z - pb.z);
+  if (dir.lengthSq() < 1e-6) dir.set(0, 0, 1);
+  else dir.normalize();
   const target = pointAt(d); const look = target.clone().lerp(pointAt(d + ahead * 0.8), 0.5); look.y = target.y + 5;
   const pos = new THREE.Vector3(pc.x - dir.x * back, 0, pc.z - dir.z * back);
   let ground = 0; for (let k = 0; k <= 4; k++) { const q = pos.clone().lerp(pc, k / 4); ground = Math.max(ground, hAt(q.x, -q.z)); }
@@ -2876,6 +2844,10 @@ function followCamera(dt) {
   if (!camInit) { camPos.copy(pos); camLook.copy(look); camInit = true; }
   camPos.lerp(pos, k); camLook.lerp(look, k * 1.3);
   camPos.y = Math.max(camPos.y, hAt(camPos.x, -camPos.z) + 25, buildingTop(camPos.x, -camPos.z) + 5);
+  if (!Number.isFinite(camPos.x) || !Number.isFinite(camPos.y) || !Number.isFinite(camPos.z)) {
+    camPos.set(target.x, target.y + alt, target.z + back);
+    camLook.copy(look);
+  }
   camera.position.copy(camPos); camera.lookAt(camLook);
 }
 function setMode(m) {
@@ -2890,24 +2862,33 @@ function setMode(m) {
 function fmtKm(d) { return (d / 1000).toFixed(2).replace('.', ',') + ' km'; }
 function mergeOK() {}
 function bindUI() {
-  $('play').onclick = () => { if (state.mode !== 'follow') setMode('follow'); state.playing = !state.playing; if (state.d >= route.total - 1) state.d = 0; $('play').textContent = state.playing ? '❚❚ Pause' : '▶ Fly løypa'; };
+  const syncCanvasSize = () => {
+    const host = $('app');
+    const w = Math.max(1, Math.floor(host?.clientWidth || window.innerWidth));
+    const h = Math.max(1, Math.floor(host?.clientHeight || window.innerHeight));
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.75));
+    // updateStyle=false: unngå at Safari omskriver canvas CSS i iframe (svart skjerm)
+    renderer.setSize(w, h, false);
+    if (composer) composer.setSize(w, h);
+    drawProfileBase();
+  };
+  $('play').onclick = () => {
+    if (state.mode !== 'follow') setMode('follow');
+    state.playing = !state.playing;
+    if (state.d >= route.total - 1) state.d = 0;
+    $('play').textContent = state.playing ? '❚❚ Pause' : '▶ Fly løypa';
+    syncCanvasSize();
+  };
   $('speed').oninput = (e) => { state.speed = +e.target.value; $('speedv').textContent = state.speed + ' m/s'; };
   $('alt').oninput = (e) => { state.alt = +e.target.value; $('altv').textContent = state.alt + ' m'; };
   $('scrub').oninput = (e) => { state.d = (+e.target.value / 1000) * route.total; if (state.mode === 'overview') setMode('follow'); };
   document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
   $('hide').onclick = () => document.body.classList.toggle('clean');
   window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); $('play').click(); } if (e.key === 'h') $('hide').click(); });
-  const onResize = () => {
-    const w = window.visualViewport?.width || window.innerWidth;
-    const h = window.visualViewport?.height || window.innerHeight;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
-    if (composer) composer.setSize(w, h);
-    drawProfileBase();
-  };
-  window.addEventListener('resize', onResize);
-  window.visualViewport?.addEventListener('resize', onResize);
+  window.addEventListener('resize', syncCanvasSize);
+  window.visualViewport?.addEventListener('resize', syncCanvasSize);
 }
 
 let waterNormal;
