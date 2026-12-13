@@ -18,6 +18,10 @@ export const ui = {
       menu: 'Meny',
     },
     skipLink: 'Hopp til innhold',
+    nyForside: {
+      title: 'BCM Marathon 2027 - uavhengig guide',
+      start: 'Trykk her for å starte',
+    },
     footer: {
       independence:
         'Dette er en uavhengig løperguide. Den er ikke tilknyttet TIF Viking, Bergen City Marathon eller løpets sponsorer. For påmelding og offisiell informasjon, bruk bergencitymarathon.no.',
@@ -683,6 +687,10 @@ export const ui = {
       menu: 'Menu',
     },
     skipLink: 'Skip to content',
+    nyForside: {
+      title: 'BCM Marathon 2027 - independent guide',
+      start: 'Press here to start',
+    },
     footer: {
       independence:
         'This is an independent runner’s guide. It is not affiliated with TIF Viking, Bergen City Marathon, or the race sponsors. For registration and official information, use bergencitymarathon.no.',

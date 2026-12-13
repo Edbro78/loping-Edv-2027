@@ -90,12 +90,96 @@ button { cursor: pointer; }
   border: 0;
   background: #f6f1ee;
 }
-.solklokke-frame {
-  display: block;
+.ny-forside {
+  position: relative;
   width: 100%;
   height: calc(100dvh - var(--nav-h, 88px));
+  min-height: 280px;
+  overflow: hidden;
+  background: var(--c-fjord-900);
+}
+.solklokke-frame {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   border: 0;
   background: var(--c-fjord-900);
+}
+.ny-forside-cta {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  width: min(520px, calc(100% - 32px));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+.ny-forside-cta__title {
+  margin: 0;
+  color: #fff;
+  font-size: clamp(22px, 4.2vw, 34px);
+  font-weight: 700;
+  font-stretch: 75%;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgb(12 34 54 / 0.65);
+}
+.ny-forside-cta__btn {
+  pointer-events: auto;
+  min-width: min(100%, 280px);
+  box-shadow: 0 10px 28px rgb(12 34 54 / 0.35);
+}
+/* Mobil: CTA under HUD, høyde følger faktisk viewport / telefonramme */
+@media (max-width: 840px) {
+  .ny-forside {
+    height: calc(100svh - var(--nav-h, 120px));
+  }
+  .ny-forside-cta {
+    top: auto;
+    bottom: max(28px, calc(env(safe-area-inset-bottom, 0px) + 24px));
+    transform: translateX(-50%);
+    width: min(100% - 24px, 360px);
+    gap: 12px;
+  }
+  .ny-forside-cta__title {
+    font-size: clamp(20px, 6.2vw, 28px);
+  }
+  .ny-forside-cta__btn {
+    width: 100%;
+    min-width: 0;
+  }
+}
+.preview-phone-frame:has(.ny-forside) {
+  display: flex;
+  flex-direction: column;
+  height: min(874px, calc(100vh - 24px));
+  overflow: hidden;
+}
+.preview-phone-frame main.is-fullbleed:has(.ny-forside) {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: auto;
+}
+.preview-phone-frame .ny-forside {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+}
+.preview-phone-frame .ny-forside-cta {
+  top: auto;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(100% - 24px, 320px);
 }
 main.is-fullbleed { min-height: 0; }
 .owner-tools {

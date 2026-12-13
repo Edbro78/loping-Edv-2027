@@ -1,0 +1,16 @@
+---
+description: Always preview the current source, never a stale dist bundle
+alwaysApply: true
+---
+
+# Show the latest version
+
+`index.html` loads `dist/dashboard.js`. That file is a build snapshot. Live Server (`http://127.0.0.1:5500/`) serves it as-is and stays old until the next build.
+
+When the user should see the site:
+
+1. Run `npm run dev` if it is not already running.
+2. Open the Vite URL it prints (usually `http://127.0.0.1:5173/`). Vite compiles `src/` on each load.
+3. Do not open or refresh port 5500 as the preview.
+
+After a source change, reload the Vite tab. A change in `src/` is invisible on port 5500 until `npx vite build`.

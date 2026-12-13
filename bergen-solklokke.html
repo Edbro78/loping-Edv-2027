@@ -1,4 +1,4 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="nb">
 <head>
 <meta charset="utf-8">
@@ -68,9 +68,9 @@ body.chrome-off .ui,body.chrome-off .scrim{opacity:0;pointer-events:none}
 .seg button{border:0;background:none;padding:7px 12px;border-radius:999px;font-size:13px;color:var(--ink-2);cursor:pointer}
 .seg button[aria-pressed="true"]{background:rgba(247,250,252,.16);color:var(--ink)}
 .seg button:hover{color:var(--ink)}
-.dial{border-radius:18px;padding:8px 10px 6px;display:grid;justify-items:center;gap:2px}
-.dial svg{width:132px;height:132px;display:block}
-.dial small{font:11px/1.3 var(--f-data);color:var(--ink-2);text-align:center}
+.dial{border-radius:18px;padding:12px 14px 10px;display:grid;justify-items:center;gap:4px}
+.dial svg{width:264px;height:264px;display:block}
+.dial small{font:16px/1.3 var(--f-data);color:var(--ink-2);text-align:center}
 
 .sunmark{position:fixed;z-index:2;display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;font:12px/1 var(--f-data);color:var(--ink);pointer-events:none;white-space:nowrap;transform:translateY(-50%)}
 .sunmark svg{width:16px;height:16px;flex-shrink:0}
@@ -150,13 +150,21 @@ body.data-open .dial{display:none}
 .pill[aria-pressed="true"]{color:var(--ink);background:rgba(247,250,252,.16)}
 @media (max-width:820px){.data{top:auto;bottom:calc(var(--sa-b) + 222px);height:min(46vh,calc(100vh - 380px));left:12px;right:12px;width:auto}.wxd{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:820px){
-  .clock{margin:6px 0 4px}.facts{display:none}.read.open .facts{display:flex}.credit{display:none}
+  .clock{margin:4px 0 2px;font-size:clamp(28px,9vw,40px)}.facts{display:none}.read.open .facts{display:flex}.credit{display:none}
   .dock{padding:10px 12px 8px;border-radius:18px;gap:6px}
-  .head{flex-direction:column;gap:10px}.side{order:-1;align-self:stretch;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:flex-start}
-  .dial svg{width:92px;height:92px}.dial small{display:none}
+  .head{flex-direction:column;gap:8px;top:calc(var(--sa-t) + 10px);left:max(12px,calc(var(--sa-l) + 10px));right:max(12px,calc(var(--sa-r) + 10px))}
+  .side{display:none!important}
+  .status{font-size:12px;gap:4px 10px}.status b{font-size:15px}
+  .lightline{font-size:13px;margin-top:4px}
+  .eyebrow{font-size:10px;letter-spacing:.14em;gap:8px}
+  .sunmark{display:none!important}
+  .scrim.top{height:28vh}.scrim.bot{height:32vh}
 }
 @media (max-width:600px){.labels .m:not(.edge-l):not(.edge-r),.labels .hi,.labels .r{display:none}}
 @media (max-width:420px){.speed{display:none}.seg button{padding:7px 9px}.date{display:none}}
+/* Tidslinje/dock skjules – time-lapse går alltid i loop */
+.dock{display:none!important}
+#dataBtn,#data,#infoBtn,#panel,.tools,.dial,.side{display:none!important}
 </style>
 </head>
 <body>
@@ -185,7 +193,7 @@ body.data-open .dial{display:none}
         <button data-w="bergen" aria-pressed="false">Bergensvær</button>
       </div>
       <button class="pill glass" id="fxBtn" aria-pressed="true" title="Overdrevne solstråler og glød">Solstråler</button>
-      <button class="pill glass" id="raceBtn" aria-pressed="false" title="Bergen City Marathon 24. april 2027">Løpsdag</button>
+      <button class="pill glass" id="raceBtn" aria-pressed="true" title="Bergen City Marathon 24. april 2027">Løpsdag</button>
       <button class="pill glass" id="dataBtn" aria-pressed="false" aria-controls="data">Data</button>
       <label class="date glass">Dato<input type="date" id="dateIn" aria-label="Dato"></label>
       <button class="ibtn glass" id="infoBtn" aria-label="Om scenen" aria-expanded="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
@@ -253,7 +261,7 @@ body.data-open .dial{display:none}
 </section>
 
 <script>
-{'use strict';
+'use strict';
 // ===== Ephemeris (NOAA / Meeus-lite) =====
 const RAD=Math.PI/180,DEG=180/Math.PI;
 const julianDay=d=>d.getTime()/86400000+2440587.5;
@@ -798,8 +806,32 @@ function drawGulls(t){
   sc.stroke();sc.setTransform(1,0,0,1,0,0)}
 const cv=$('stage'),ctx=cv.getContext('2d',{alpha:false});
 let CW=0,CH=0,DPR=1;
+/** Stående utsnitt: zoom inn på Bryggen/startbuen når viewport er høyere enn bred. */
+function isPortrait(){return CH>CW*1.08}
+function viewFraming(){
+  if(isPortrait()){
+    // Stående utsnitt: zoom inn på Bryggen + startbuen, kutt himmel/vann
+    const focusX=880,focusY=520,focusH=640;
+    const zoom=Math.max(CW/520,CH/focusH);
+    let ox=CW/2-focusX*zoom-S.panX*DPR;
+    let oy=CH/2-focusY*zoom;
+    const dw=WW*zoom,dh=WH*zoom;
+    ox=clamp(ox,Math.min(0,CW-dw),0);
+    oy=clamp(oy,Math.min(0,CH-dh),0);
+    S.maxPan=Math.max(0,(dw-CW)/DPR/2);
+    return {zoom,ox,oy,dw,dh};
+  }
+  const zoom=ds,dw=WW*zoom,dh=WH*zoom,maxX=dw-CW;
+  S.maxPan=maxX/DPR/2;
+  const ox=clamp(-.47*dw+CW/2-S.panX*DPR,-maxX,0);
+  const oy=clamp(-.5*dh+CH/2,-(dh-CH),0);
+  return {zoom,ox,oy,dw,dh};
+}
 function resize(){DPR=Math.min(2,window.devicePixelRatio||1);CW=Math.round(innerWidth*DPR);CH=Math.round(innerHeight*DPR);cv.width=CW;cv.height=CH;
-  ds=Math.max(CW/WW,CH/WH);const ns=Math.min(ds,MAXL/WW);
+  ds=Math.max(CW/WW,CH/WH);
+  // I stående modus trenger lagene høyere oppløsning (sterkere zoom)
+  const need=isPortrait()?Math.max(ds,CW/520,CH/640):ds;
+  const ns=Math.min(need,MAXL/WW);
   if(Math.abs(ns-s)>.001||!L.city){s=ns;LW=Math.ceil(WW*s);LH=Math.ceil(WH*s);for(const c of [SC,TMP,BG,FG]){c.width=LW;c.height=LH}buildLayers()}
   S.lastCompose=-1;S.dirty=true}
 addEventListener('resize',()=>{clearTimeout(resize.t);resize.t=setTimeout(resize,120)});
@@ -808,8 +840,9 @@ const DROPS=[];{const r=rng(77);for(let i=0;i<520;i++)DROPS.push([r(),r(),.6+r()
 function draw(now){
   const t=reduceMotion.matches?0:now/1000,w=WX[S.wx],Lt=S.Lt;
   buildFrame(t);
-  const dw=WW*ds,dh=WH*ds,maxX=dw-CW;S.maxPan=maxX/DPR/2;
-  const ox=clamp(-.47*dw+CW/2-S.panX*DPR,-maxX,0),oy=clamp(-.5*dh+CH/2,-(dh-CH),0);S.view={ox,oy};
+  const {zoom,ox,oy,dw,dh}=viewFraming();
+  ds=zoom; // portrait: sterkere zoom, landscape: cover
+  S.view={ox,oy};
   ctx.fillStyle='#0c2236';ctx.fillRect(0,0,CW,CH);
   ctx.drawImage(SC,0,0,LW,Math.ceil(SHORE*s),ox,oy,dw,SHORE*ds);
   ctx.fillStyle=Lt?rgb(mix(Lt.hor,[8,14,18],.75)):'#0b1014';ctx.fillRect(0,oy+SHORE*ds,CW,CH);
@@ -912,6 +945,7 @@ function goLive(){const p=todayParts();if(!S.date||p.y!==S.date.y||p.mo!==S.date
   S.live=true;S.playing=false;setPlayIcon();S.minute=nowMinOslo();S.dirty=true;updateReadouts()}
 function setPlayIcon(){$('playIco').innerHTML=S.playing?'<path d="M3 1.5h3v11H3zM8 1.5h3v11H8z"/>':'<path d="M3 1.5v11l9-5.5z"/>';$('playBtn').setAttribute('aria-label',S.playing?'Pause':'Spill av time-lapse')}
 function togglePlay(){S.playing=!S.playing;if(S.playing){S.live=false;if(S.minute<W0||S.minute>=W1-1)S.minute=W0}setPlayIcon();updateReadouts()}
+function startLoop(from){S.live=false;S.playing=true;S.minute=from??W0;setPlayIcon();S.dirty=true;updateReadouts()}
 function setWx(k){S.wx=k;store.set('wx',k);[...$('wxSeg').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.w===k)));S.lastCompose=-1;S.dirty=true;if(S.dataOpen)refreshData();updateReadouts()}
 function skyColor(alt){return ramp([[-18,[10,13,24]],[-12,[18,26,50]],[-8,[38,58,110]],[-4,[86,92,150]],[-1,[196,112,78]],[2,[232,152,82]],[6,[236,196,128]],[14,[150,186,220]],[40,[118,164,214]]],alt).map(Math.round)}
 const pct=m=>((m-W0)/(W1-W0)*100).toFixed(3)+'%';
@@ -1056,7 +1090,7 @@ function updateData(sp){
   for(const id of ['chAlt','chIrr']){const svg=$(id),f=svg._f;if(!f)continue;const x=f.X(clamp(m,W0,W1));const c=svg.querySelector('.cur');c.setAttribute('x1',x);c.setAttribute('x2',x);
     const d=svg.querySelector('.dot');if(d){d.setAttribute('cx',x);d.setAttribute('cy',f.Y(clamp(alt,-6,90)))}}
   $('evTab').innerHTML=D.ev.map(([l,v,x])=>`<tr class="${v!=null&&v>=W0&&v<=W1?'inw':''} ${v!=null&&v<m?'past':''}"><td>${l}</td><td>${fmtT(v)}${x?' · '+x:''}</td></tr>`).join('');}
-function refreshData(){if(!S.dataOpen)return;computeDay();renderRace();
+function refreshData(){if(!S.dataOpen||!S.date)return;computeDay();renderRace();
   $('dSub').textContent=`${S.date.d}. ${MONTHS[S.date.mo-1]} ${S.date.y} · ${WX[S.wx].name} · Strandkaien, blikk mot NØ`;
   $('evDay').textContent=`sol på Bryggen ${S.day.bryMin?hm(S.day.ev[4][1])+'–'+hm(S.day.ev[7][1]):'ingen direkte sol'}`;
   $('wxName').textContent=WX[S.wx].name;$('wxd').innerHTML=SCEN[S.wx].map(([l,v])=>`<div class="kpi"><small>${l}</small><b>${v}</b></div>`).join('');
@@ -1100,18 +1134,46 @@ function tick(now){
   const dt=Math.min(.25,(now-(S.lastTs||now))/1000);
   if(now-S.lastTs<33)return;S.lastTs=now;
   S.cloudT=(S.cloudT||0)+dt*(reduceMotion.matches?.3:1)*(S.playing?Math.min(30,1+S.speed*1.5):1);
-  if(S.playing){let m=S.minute+dt*S.speed;if(m>W1)m=W0;setMinute(m,'play')}
-  else if(S.live){const sec=Math.floor(now/1000);if(sec!==lastSec){lastSec=sec;const p=todayParts();if(p.d!==S.date.d)setDate(p.y,p.mo,p.d);S.minute=nowMinOslo();S.dirty=true;updateReadouts()}}
+  // Alltid time-lapse i loop 07:30–12:00 (dock er skjult)
+  if(!S.playing||S.live){S.playing=true;S.live=false;setPlayIcon()}
+  {
+    const span=W1-W0;
+    let m=S.minute+dt*S.speed;
+    if(m>=W1)m=W0+((m-W0)%span);
+    setMinute(m,'play');
+  }
   if(S.dirty&&(Math.abs(S.minute-S.lastCompose)>=.5||S.lastCompose<0)&&(!S.playing||now-(S.composeTs||0)>90)){compose();S.lastCompose=S.minute;S.composeTs=now;S.dirty=false}
   draw(now)}
 
 // ===== boot =====
-const sw=store.get('wx');if(sw&&WX[sw])S.wx=sw;
-{const gv=store.get('goal');if(gv)$('goal').value=gv}
-S.fx=store.get('fx')!=='0';$('fxBtn').setAttribute('aria-pressed',String(S.fx));
-resize();goLive();setWx(S.wx);{const sd=store.get('data');setData(sd?sd==='1':innerWidth>=1200)}if(store.get('start')!=='live')goRace(RACE.start);
-compose();S.lastCompose=S.minute;requestAnimationFrame(tick);
+try{
+  {const gv=store.get('goal');if(gv)$('goal').value=gv}
+  resize();
+  // Default: sol + solstråler + løpsdag, alltid loop
+  store.set('start','race');
+  store.set('wx','sol');
+  store.set('fx','1');
+  setDate(RACE.y,RACE.mo,RACE.d);
+  setWx('sol');
+  setFx(true);
+  setData(false);
+  S.live=false;
+  S.playing=true;
+  S.minute=W0;
+  S.speed=8;
+  [...$('speedSeg').children].forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.s===S.speed)));
+  $('raceBtn').setAttribute('aria-pressed','true');
+  $('nowBtn').setAttribute('aria-pressed','false');
+  setPlayIcon();
+  S.dirty=true;
+  updateReadouts();
+  compose();
+  S.lastCompose=S.minute;
+}catch(err){
+  console.error('solklokke boot',err);
+  try{setDate(RACE.y,RACE.mo,RACE.d);setWx('sol');setFx(true);S.live=false;S.playing=true;S.minute=W0;setPlayIcon();compose();S.lastCompose=S.minute}catch(e2){console.error(e2)}
 }
+requestAnimationFrame(tick);
 </script>
 </body>
 </html>
