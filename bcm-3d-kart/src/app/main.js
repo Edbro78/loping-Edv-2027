@@ -25,7 +25,10 @@ const isIOS =
   /iPad|iPhone|iPod/i.test(navigator.userAgent) ||
   (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const isMobile =
-  isIOS || /Android/i.test(navigator.userAgent) || Math.min(screen.width, screen.height) < 600;
+  isIOS ||
+  /Android/i.test(navigator.userAgent) ||
+  Math.min(screen.width, screen.height) < 600 ||
+  window.matchMedia('(max-width: 840px), (pointer: coarse)').matches;
 const DETAIL = isMobile ? 0.65 : 1.4; // lavere LOD på mobil/Safari (WebGL-minne)
 
 // ---------------------------------------------------------------- renderer
@@ -53,7 +56,7 @@ renderer.domElement.addEventListener(
   (e) => {
     e.preventDefault();
     window.__pause = true;
-    state.playing = false;
+    if (window.__api?.state) window.__api.state.playing = false;
     const box = $('loading');
     if (box) {
       box.classList.remove('done');
@@ -157,9 +160,17 @@ function applyLight() {
   Object.assign(s2.material.uniforms.turbidity, { value: L.turb }); s2.material.uniforms.rayleigh.value = L.ray;
   s2.material.uniforms.sunPosition.value.copy(sun); envScene.add(s2);
   if (envRT) envRT.dispose();
-  envRT = pmrem.fromScene(envScene, 0, 1, 2000);
-  scene.environment = envRT.texture; scene.environmentIntensity = 0.06;
-  if (waterMat) { waterMat.envMap = envRT.texture; waterMat.needsUpdate = true; }
+  envRT = null;
+  if (isMobile) {
+    scene.environment = null;
+    scene.environmentIntensity = 0;
+    if (waterMat) { waterMat.envMap = null; waterMat.needsUpdate = true; }
+  } else {
+    envRT = pmrem.fromScene(envScene, 0, 1, 2000);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.06;
+    if (waterMat) { waterMat.envMap = envRT.texture; waterMat.needsUpdate = true; }
+  }
   if (lampHeadMat) lampHeadMat.emissiveIntensity = 0.1 + L.lamps;
   if (routeMat) routeMat.uniforms.uGlow.value = 1;
   if (lampPool) { lampPool.visible = false; }
@@ -2906,8 +2917,8 @@ function bindUI() {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1 : 1.75));
-    // updateStyle=false: unngå at Safari omskriver canvas CSS i iframe (svart skjerm)
-    renderer.setSize(w, h, false);
+    // Mobil: la Three.js oppdatere stil (Chromium/WebKit ellers ofte svart canvas i iframe)
+    renderer.setSize(w, h, isMobile);
     if (composer) composer.setSize(w, h);
     drawProfileBase();
   };

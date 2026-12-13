@@ -8,7 +8,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && tsx scripts/prerender.tsx && node scripts/sitemap.mjs && npm run garmin-bundle",
+    "build": "npm run build:kart && tsc --noEmit && vite build && tsx scripts/prerender.tsx && node scripts/sitemap.mjs && npm run garmin-bundle",
     "garmin-bundle": "esbuild src/garmin-entry.ts --bundle --format=iife --global-name=BcmGarmin --outfile=dist/garmin.js",
     "preview": "vite preview",
     "test": "vitest run",

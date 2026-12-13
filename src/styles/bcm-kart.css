@@ -6,6 +6,28 @@
   --bcm-kart-hoyde: calc(100dvh - var(--nav-h, 120px));
 }
 
+@media (max-width: 840px) {
+  :root {
+    --bcm-kart-hoyde: calc(100svh - var(--nav-h, 120px));
+  }
+  main.is-fullbleed {
+    height: var(--bcm-kart-hoyde);
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+  }
+  .bcm-kart-lag:not(.bcm-kart-lag--skjult) {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: var(--nav-h, 88px);
+    height: auto;
+    min-height: 0;
+    z-index: 2;
+  }
+}
+
 /* Laget i layouten som holder kartet i live */
 .bcm-kart-lag {
   width: 100%;

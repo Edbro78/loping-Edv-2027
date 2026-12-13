@@ -12,6 +12,7 @@ type Fly = {
   lastD: number;
   continuing: boolean;
   activeSeg: number;
+  pollId?: ReturnType<typeof setInterval>;
 };
 
 const flies = new WeakMap<HTMLIFrameElement, Fly>();
@@ -146,18 +147,22 @@ function sync(doc: Document, api: MapApi, fly: Fly) {
   }
   if (activeIdx < 0 && rows.length && km >= race.distanceKm - 0.05) activeIdx = rows.length - 1;
   rows.forEach((row, i) => row.classList.toggle('is-here', i === activeIdx));
-  const ua = doc.defaultView?.navigator.userAgent ?? '';
-  // Safari/WebKit: scrollIntoView under WebGL kan gi svart skjerm (alle bredder, inkl. iPad).
-  const webkit = /AppleWebKit/i.test(ua) && !/Chrome|CriOS|FxiOS|EdgA|EdgiOS/i.test(ua);
-  if (!webkit && activeIdx >= 0 && activeIdx !== fly.activeSeg && api.state.playing) {
-    const title = doc.getElementById('title');
-    if (title && getComputedStyle(title).display !== 'none') {
-      rows[activeIdx].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }
-  }
+  // Ikke scroll under fly — scrollIntoView + WebGL i iframe ødelegger mobil Safari/Vivaldi.
   fly.activeSeg = activeIdx;
 
   fly.lastD = api.state.d;
+}
+
+function ensureRacePoll(frame: HTMLIFrameElement, win: Window, doc: Document) {
+  const fly = flies.get(frame);
+  if (!fly || fly.pollId != null) return;
+  // Polling i stedet for MutationObserver — hvert km-tekstskifte (60 fps) kan låse mobilnettlesere.
+  fly.pollId = window.setInterval(() => {
+    const current = flies.get(frame);
+    const live = (frame.contentWindow as (Window & { __api?: MapApi }) | null)?.__api;
+    if (!current?.race || !live) return;
+    sync(doc, live, current);
+  }, 200);
 }
 
 /** Skriver løpeplanen inn i kartets infoboks og i tallene under flyturen. */
@@ -178,27 +183,7 @@ export function applyRaceToFrame(frame: HTMLIFrameElement, race: RacePayload | n
       if (!current || !live) return;
       if (current.lastD > live.route.total - 40 && live.state.d < 40) current.lap = 0;
     });
-    const kmv = doc.getElementById('kmv');
-    if (kmv) {
-      let lock = false;
-      const observer = new MutationObserver(() => {
-        if (lock) return;
-        const current = flies.get(frame);
-        const live = win.__api;
-        if (!current?.race || !live) return;
-        lock = true;
-        try {
-          sync(doc, live, current);
-        } finally {
-          // Hold låsen til varselet fra vår egen skriving er levert.
-          // Slippes den med en gang, kaller observatøren seg selv i det uendelige og fryser fanen.
-          queueMicrotask(() => {
-            lock = false;
-          });
-        }
-      });
-      observer.observe(kmv, { childList: true, characterData: true, subtree: true });
-    }
+    ensureRacePoll(frame, win, doc);
   }
   if (fly.race?.full !== race?.full) fly.lap = 0;
   fly.race = race;
