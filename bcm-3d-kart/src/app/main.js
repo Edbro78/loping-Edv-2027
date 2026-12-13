@@ -104,27 +104,21 @@ const hemi = new THREE.HemisphereLight(0xcfe3ff, 0x5a5040, 1.1); scene.add(hemi)
 scene.fog = new THREE.FogExp2(0xbfd3e6, 0.00006);
 const pmrem = new THREE.PMREMGenerator(renderer);
 let envRT = null; const glassMats = []; let lampPool = null; const winMats = []; let waterMat = null;
-const LIGHTS = {
-  dag:    { elev: 36, azim: 215, turb: 2.2, ray: 1.0, exp: 0.7, fog: 0xc3d5e6, sunC: 0xfff4e4, sunI: 3.2, hemi: 1.6, lamps: 0, win: 0 },
-  gyllen: { elev: 12, azim: 245, turb: 4.5, ray: 2.2, exp: 0.7, fog: 0xe6c9a8, sunC: 0xffc78a, sunI: 3.6, hemi: 1.3, lamps: 0.6, win: 0.12 },
-  natt:   { elev: -4, azim: 300, turb: 1.5, ray: 0.6, exp: 0.95, fog: 0x161d2b, sunC: 0x9fb4ff, sunI: 0.18, hemi: 0.14, lamps: 5, win: 1.6, glow: 0.38 },
-  kveld:  { elev: 2.5, azim: 268, turb: 8,  ray: 3.5, exp: 0.85, fog: 0x8a7f99, sunC: 0xff9a5a, sunI: 2.4, hemi: 1.0, lamps: 2.5, win: 0.7 },
-};
-let lightMode = 'dag';
-function applyLight(mode) {
-  lightMode = mode; const L = LIGHTS[mode];
+/** Fast belysning: kun gyllen time (ingen lys-/kvalitetsvalg i UI). */
+const LIGHT = { elev: 12, azim: 245, turb: 4.5, ray: 2.2, exp: 0.7, fog: 0xe6c9a8, sunC: 0xffc78a, sunI: 3.6, hemi: 1.3, lamps: 0.6, win: 0.12 };
+function applyLight() {
+  const L = LIGHT;
   const u = sky.material.uniforms;
   u.turbidity.value = L.turb; u.rayleigh.value = L.ray; u.mieCoefficient.value = 0.004; u.mieDirectionalG.value = 0.82;
   const phi = THREE.MathUtils.degToRad(90 - L.elev), theta = THREE.MathUtils.degToRad(180 - L.azim);
   sun.setFromSphericalCoords(1, phi, theta);
   u.sunPosition.value.copy(sun);
   renderer.toneMappingExposure = L.exp;
-  scene.fog.color.setHex(L.fog); scene.fog.density = L.fogD ?? (L.elev < 0 ? 0.0001 : 0.00006);
-  if (gradePass) { gradePass.uniforms.uWarm.value = L.elev < 0 ? -0.02 : L.elev < 15 ? 0.06 : 0.03; }
-  if (bloomPass) { bloomPass.strength = L.elev < 0 ? 0.7 : L.elev < 5 ? 0.35 : 0.22; bloomPass.threshold = L.elev < 0 ? 0.9 : L.elev < 5 ? 3.0 : 6.0; }
+  scene.fog.color.setHex(L.fog); scene.fog.density = 0.00006;
+  if (gradePass) { gradePass.uniforms.uWarm.value = 0.06; }
+  if (bloomPass) { bloomPass.strength = 0.22; bloomPass.threshold = 6.0; }
   for (const m of glassMats) { m.envMap = envRT ? envRT.texture : null; m.needsUpdate = true; }
   sunLight.color.setHex(L.sunC); sunLight.intensity = L.sunI; hemi.intensity = L.hemi;
-  // environment for reflections
   const envScene = new THREE.Scene(); const s2 = new Sky(); s2.scale.setScalar(1000);
   Object.assign(s2.material.uniforms.turbidity, { value: L.turb }); s2.material.uniforms.rayleigh.value = L.ray;
   s2.material.uniforms.sunPosition.value.copy(sun); envScene.add(s2);
@@ -133,12 +127,9 @@ function applyLight(mode) {
   scene.environment = envRT.texture; scene.environmentIntensity = 0.06;
   if (waterMat) { waterMat.envMap = envRT.texture; waterMat.needsUpdate = true; }
   if (lampHeadMat) lampHeadMat.emissiveIntensity = 0.1 + L.lamps;
-  if (routeMat) routeMat.uniforms.uGlow.value = L.glow ?? (L.lamps > 1 ? 0.7 : 1);
-  if (lampPool) { lampPool.visible = L.lamps > 1; lampPool.material.opacity = Math.min(1, L.lamps / 5); }
+  if (routeMat) routeMat.uniforms.uGlow.value = 1;
+  if (lampPool) { lampPool.visible = false; }
   for (const m of winMats) m.emissiveIntensity = L.win;
-  // night: sun becomes moon from the opposite side
-  if (L.elev < 0) { sun.setFromSphericalCoords(1, THREE.MathUtils.degToRad(50), THREE.MathUtils.degToRad(180 - (L.azim - 180))); }
-  document.querySelectorAll('[data-light]').forEach((b) => b.classList.toggle('on', b.dataset.light === mode));
 }
 
 // ---------------------------------------------------------------- map textures (canvas)
@@ -2864,12 +2855,9 @@ function bindUI() {
   $('alt').oninput = (e) => { state.alt = +e.target.value; $('altv').textContent = state.alt + ' m'; };
   $('scrub').oninput = (e) => { state.d = (+e.target.value / 1000) * route.total; if (state.mode === 'overview') setMode('follow'); };
   document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
-  document.querySelectorAll('[data-light]').forEach((b) => (b.onclick = () => applyLight(b.dataset.light)));
   $('hide').onclick = () => document.body.classList.toggle('clean');
   window.addEventListener('keydown', (e) => { if (e.code === 'Space') { e.preventDefault(); $('play').click(); } if (e.key === 'h') $('hide').click(); });
   window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); if (composer) composer.setSize(window.innerWidth, window.innerHeight); drawProfileBase(); });
-  document.querySelectorAll('[data-q]').forEach((b) => (b.onclick = () => { quality = b.dataset.q; setupComposer(); document.querySelectorAll('[data-q]').forEach((x) => x.classList.toggle('on', x.dataset.q === quality)); }));
-  document.querySelectorAll('[data-q]').forEach((x) => x.classList.toggle('on', x.dataset.q === quality));
 }
 
 let waterNormal;
@@ -2894,7 +2882,7 @@ function frame(dt) {
   sunLight.position.set(focus.x + sun.x * sd, focus.y + sun.y * sd, focus.z + sun.z * sd); sunLight.target.position.copy(focus); sunLight.target.updateMatrixWorld();
   const cp = camera.position;
   updateTrees(cp, state.t); updateFloibanen(state.t); updateRailTrains(dt); updatePort(state.t);
-  if (cloudGroup) for (const c of cloudGroup.children) { c.position.x += c.userData.v * dt; if (c.position.x > FX1) c.position.x = FX0; c.material.color.setScalar(lightMode === 'natt' ? 0.18 : lightMode === 'kveld' ? 0.75 : 1); }
+  if (cloudGroup) for (const c of cloudGroup.children) { c.position.x += c.userData.v * dt; if (c.position.x > FX1) c.position.x = FX0; c.material.color.setScalar(1); }
   courseUniforms.uTime.value = state.t; updateBoats(dt, state.t); updateRunners(state.t); updateCourseChunks(cp); drawClocks(state.d / 5.6);
   for (const m of stationMarkers) { m.children[0].rotation.y = state.t * 0.8; m.children[0].position.y = Math.sin(state.t * 1.6) * 0.6; }
   if (balloonGroup) { balloonGroup.children.forEach((b, k) => { b.position.y += Math.sin(state.t * 1.3 + k) * 0.004; }); }
@@ -2913,7 +2901,7 @@ async function boot() {
   buildRouteHash(); markNearCourse();
   setStatus('Bygger terreng …'); await nextFrame();
   const terr = buildTerrain();
-  applyLight(lightMode);
+  applyLight();
   setStatus('Tegner kartteksturer (veier, parker, vann) …'); await nextFrame();
   const longSide = isMobile ? 4096 : Math.min(maxTex, 8192);
   const cw = CX1 - CX0, chh = CY1 - CY0; const sCore = longSide / Math.max(cw, chh);
@@ -2950,7 +2938,7 @@ async function boot() {
   setStatus('Legger båter til kai, ankrer opp skip og setter ferjene i rute …'); await nextFrame();
   buildBoats();
   $('total').textContent = fmtKm(route.total);
-  buildMapBase(); setupComposer(); drawProfileBase(); bindUI(); setMode('overview'); applyLight(lightMode);
+  buildMapBase(); setupComposer(); drawProfileBase(); bindUI(); setMode('overview'); applyLight();
   $('stats').textContent = `${D.nb.toLocaleString('no')} bygg (${buildingStats.pitched.toLocaleString('no')} med saltak/valmtak, ${buildingStats.chimneys.toLocaleString('no')} piper, ${(buildingStats.dormers||0).toLocaleString('no')} takarker, ${(buildingStats.doors||0).toLocaleString('no')} inngangsdører, ${(buildingStats.cornices||0).toLocaleString('no')} gesimser, ${(buildingStats.solar||0).toLocaleString('no')} solcellepaneler) · ${nt.toLocaleString('no')} trær i 4 arter · ${roadInfo.roads.toLocaleString('no')} veier/stier i 3D · ${roadInfo.lamps.toLocaleString('no')} gatelys · langs løypa: ${cs.spectators.toLocaleString('no')} tilskuere (${cs.standSeats} på tribuner), ${Math.round(700 * DETAIL)} løpere, ${cs.fences.toLocaleString('no')} gjerder, ${cs.flags} flagg, ${cs.balconies.toLocaleString('no')} balkonger, ${cs.cars.toLocaleString('no')} parkerte biler, ${cs.furniture.toLocaleString('no')} gatemøbler · ${cs.boats} båter, ${cs.ships} skip, ${cs.movers} i fart`;
   $('loading').classList.add('done');
   window.__ready = true;

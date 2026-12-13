@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CalendarPlus, Copy, Download } from 'lucide-react';
 import { GarminExportSection } from './GarminExport';
+import { StepContinue } from './StepContinue';
 import { ArmbandCard, ArmbandPrintButton } from './Splits';
 import {
-  BCM_URL,
-  buildFacebookPost,
   buildMilestoneIcs,
   buildPlanSummaryText,
   downloadTextFile,
@@ -45,6 +45,7 @@ export function OppsummeringPage() {
   const { state } = usePlan();
   const { plan } = useActivePlan();
   const { locale } = usePreviewLocale();
+  const navigate = useNavigate();
   const m = useUi();
   const o = m.oppsummering;
   const sp = m.split;
@@ -53,7 +54,6 @@ export function OppsummeringPage() {
   const milestones = useMemo(() => (plan ? milestoneSummaries(plan, locale) : []), [plan, locale]);
   const trainingBrief = useMemo(() => (plan ? formatTrainingBrief(plan, locale) : ''), [plan, locale]);
   const plainText = useMemo(() => (plan ? buildPlanSummaryText(plan, state, locale) : ''), [plan, state, locale]);
-  const facebookText = useMemo(() => (plan ? buildFacebookPost(plan, state, locale) : ''), [plan, state, locale]);
 
   if (!plan) return <p className="intro">{o.loading}</p>;
 
@@ -187,38 +187,13 @@ export function OppsummeringPage() {
             {o.export.downloadTxt}
           </button>
         </div>
-      </div>
-
-      <div className="card oppsummering-export">
-        <h3>{o.facebook.h3}</h3>
-        <p className="help">{o.facebook.help}</p>
-        <textarea
-          className="oppsummering-text oppsummering-text--short"
-          readOnly
-          value={facebookText}
-          rows={10}
-          aria-label={o.facebook.textareaAria}
+        <StepContinue
+          id="oppsummering-try-3d"
+          step={3}
+          phrase={o.try3d}
+          attention
+          onClick={() => navigate('/kart')}
         />
-        <div className="oppsummering-actions">
-          <button type="button" className="btn primary" onClick={() => copyText(facebookText, o.facebook.postCopied)}>
-            <Copy size={18} aria-hidden="true" />
-            {o.facebook.copyPost}
-          </button>
-          <button
-            type="button"
-            className="btn secondary"
-            onClick={() => downloadTextFile('bcm-2027-facebook.txt', facebookText)}
-          >
-            <Download size={18} aria-hidden="true" />
-            {o.facebook.downloadTxt}
-          </button>
-        </div>
-        <p className="help">
-          {m.common.officialSite}{' '}
-          <a href={BCM_URL} target="_blank" rel="noopener noreferrer">
-            {BCM_URL.replace('https://', '')}
-          </a>
-        </p>
       </div>
 
       {copyMsg && (

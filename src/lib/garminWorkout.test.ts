@@ -5,6 +5,7 @@ import {
   GarminWorkoutError,
   buildGarminWorkout,
   collapseGarminSteps,
+  createGarminMilestoneWorkout,
   createGarminWorkout,
   fitLabel,
   garminRangeFilename,
@@ -205,6 +206,32 @@ describe('utsnitt av tempoplanen', () => {
     expect(messages.workoutMesgs?.[0].wktName).toBe('BCM 11.2 km');
     const sum = (messages.workoutStepMesgs ?? []).reduce((total, step) => total + Number(step.durationDistance), 0);
     expect(sum).toBeCloseTo(end.meters, 0);
+  });
+});
+
+describe('createGarminMilestoneWorkout', () => {
+  it('lager flat 5 km-økt styrt mot milepælkravet', () => {
+    const targetSec = 22 * 60;
+    const file = createGarminMilestoneWorkout({
+      ...fixed,
+      distKm: 5,
+      targetSec,
+      name: 'Milepael 2 5km',
+      filename: 'BCM-milepael-5km-22-00.fit',
+    });
+    expect(file.filename).toBe('BCM-milepael-5km-22-00.fit');
+    expect(file.stepCount).toBe(5);
+    const messages = decode(file.bytes);
+    expect(messages.workoutMesgs?.[0].wktName).toBe('Milepael 2 5km');
+    const steps = messages.workoutStepMesgs ?? [];
+    expect(steps).toHaveLength(5);
+    const sum = steps.reduce((total, step) => total + Number(step.durationDistance), 0);
+    expect(sum).toBeCloseTo(5000, 0);
+    const pace = targetSec / 5;
+    const low = 1000 / (pace + 5);
+    const high = 1000 / (pace - 5);
+    expect(Math.round(Number(steps[0].customTargetSpeedLow) * 1000)).toBe(Math.round(low * 1000));
+    expect(Math.round(Number(steps[0].customTargetSpeedHigh) * 1000)).toBe(Math.round(high * 1000));
   });
 });
 

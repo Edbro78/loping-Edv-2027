@@ -27,7 +27,7 @@ export function SiteLayout() {
   const m = useUi();
   const meta = metaForPath(pathname, locale);
   const isFullBleed =
-    pathname === '/slik-lop-de-beste' || pathname === '/kart' || pathname === '/ny-forside';
+    pathname === '/' || pathname === '/slik-lop-de-beste' || pathname === '/kart';
   return (
     <>
       <PageMeta meta={meta} />

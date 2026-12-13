@@ -64,9 +64,12 @@ export type MilestoneSummary = {
   dateLabel: string;
   daysBefore: number;
   distKm: number;
+  /** Øvre grense for kravet (sekunder) – det tempoet Garmin-fila styrer etter. */
+  targetSec: number;
   targetRange: string;
   paceHint: string;
   icsFilename: string;
+  fitFilename: string;
 };
 
 export function milestoneSummaries(plan: Plan, locale: Locale): MilestoneSummary[] {
@@ -77,15 +80,18 @@ export function milestoneSummaries(plan: Plan, locale: Locale): MilestoneSummary
     const rng = hit[t.key];
     const date = milestoneDay(t.week);
     const daysBefore = Math.round((RACE.getTime() - date.getTime()) / 86400000);
+    const tag = t.kmLabel.replace(/\s+/g, '');
     return {
       title: titles[i] ?? `M${i + 1}`,
       date,
       dateLabel: dateDM(date),
       daysBefore,
       distKm: t.dist,
+      targetSec: rng[1],
       targetRange: rngT(rng[0], rng[1]),
       paceHint: fill(paceTpl, { pace: fmtP(rng[1] / t.dist) }),
-      icsFilename: `bcm-2027-${t.kmLabel.replace(' ', '')}-test.ics`,
+      icsFilename: `bcm-2027-${tag}-test.ics`,
+      fitFilename: `BCM-milepael-${tag}-${fmtT(rng[1]).replace(/:/g, '-')}.fit`,
     };
   });
 }

@@ -1,24 +1,28 @@
-import { useId, useRef, useState, type FormEvent } from 'react';
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Watch } from 'lucide-react';
-import { kmL } from '../lib/format';
+import { fmtP, fmtT, kmL } from '../lib/format';
 import {
   garminRangeFilename,
   garminSegmentRange,
+  type GarminMilestoneInput,
   type GarminWorkoutErrorCode,
   type GarminWorkoutFile,
   type GarminWorkoutOptions,
 } from '../lib/garminWorkout';
 import type { Plan } from '../lib/model';
+import { milestoneSummaries } from '../lib/summary';
 import { useUi } from '../i18n/useUi';
 import { usePreviewLocale } from '../state/previewLocale';
 
 type Mode = 'segment' | 'km';
 type Phase = 'form' | 'done';
+type RangeBusy = 'first' | 'last' | `m${number}` | null;
 
 const TOLERANCES = [3, 5, 10] as const;
 
 type GarminApi = {
   createGarminWorkout: (plan: Plan, options?: GarminWorkoutOptions) => GarminWorkoutFile;
+  createGarminMilestoneWorkout: (input: GarminMilestoneInput) => GarminWorkoutFile;
   GarminWorkoutError: new (code: GarminWorkoutErrorCode) => Error & { code: GarminWorkoutErrorCode };
 };
 
@@ -210,11 +214,12 @@ export function GarminExportSection({ plan }: { plan: Plan }) {
   const g = useUi().garmin;
   const { locale } = usePreviewLocale();
   const lastKm = locale === 'en' ? '11.2' : '11,2';
+  const milestones = useMemo(() => milestoneSummaries(plan, locale), [plan, locale]);
   const titleId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const guideRef = useRef<HTMLHeadingElement>(null);
-  const [busy, setBusy] = useState<'first' | 'last' | null>(null);
+  const [busy, setBusy] = useState<RangeBusy>(null);
   const [error, setError] = useState('');
 
   function closeDialog() {
@@ -247,9 +252,35 @@ export function GarminExportSection({ plan }: { plan: Plan }) {
     }
   }
 
+  async function downloadMilestone(index: number, button: HTMLButtonElement) {
+    const m = milestones[index];
+    if (!m) return;
+    triggerRef.current = button;
+    setBusy(`m${index}`);
+    setError('');
+    try {
+      const mod = await loadGarmin();
+      const file = mod.createGarminMilestoneWorkout({
+        distKm: m.distKm,
+        targetSec: m.targetSec,
+        name: `${m.title} ${m.distKm}km`,
+        filename: m.fitFilename,
+        locale,
+        toleranceSec: 5,
+      });
+      saveFit(file.bytes, file.filename);
+      dialogRef.current?.showModal();
+      window.setTimeout(() => guideRef.current?.focus(), 0);
+    } catch {
+      setError(g.errors.unknown);
+    } finally {
+      setBusy(null);
+    }
+  }
+
   return (
     <div className="garmin-exports">
-      <h3>{g.segmentsTitle}</h3>
+      <h2 className="garmin-exports-title">{g.segmentsTitle}</h2>
       <p className="help">{g.segmentsIntro}</p>
       <div className="garmin-export-list">
         <article className="garmin-export">
@@ -307,6 +338,36 @@ export function GarminExportSection({ plan }: { plan: Plan }) {
             </button>
           </div>
         </article>
+        {milestones.map((m, i) => (
+          <article key={m.fitFilename} className="garmin-export">
+            <p className="garmin-export-km">
+              <strong>{m.distKm}</strong>
+              <span>km</span>
+            </p>
+            <div className="garmin-export-copy">
+              <h4>
+                {m.title} · {m.distKm} km
+              </h4>
+              <p>
+                {g.milestoneText
+                  .replace('{range}', m.targetRange)
+                  .replace('{time}', fmtT(m.targetSec))
+                  .replace('{pace}', fmtP(m.targetSec / m.distKm))}
+              </p>
+            </div>
+            <div className="garmin-export-action">
+              <button
+                type="button"
+                className="no-print btn oppsummering-band-print"
+                disabled={busy !== null}
+                onClick={(event) => downloadMilestone(i, event.currentTarget)}
+              >
+                <Watch size={17} strokeWidth={2} aria-hidden="true" />
+                {busy === `m${i}` ? g.working : g.download}
+              </button>
+            </div>
+          </article>
+        ))}
       </div>
       {error && (
         <p className="garmin-alert" role="alert">

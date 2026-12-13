@@ -15,6 +15,7 @@ import { clockDot, clockS, fmtP, fmtT, kmL, nb, sgn, sgnS } from '../lib/format'
 import { buildPlan, gradeOf, type Plan } from '../lib/model';
 import { elevAt, type Pt } from '../lib/gpx';
 import { PaceChartCard } from './chart';
+import { MileStages } from './MilePage';
 import { useActivePlan } from '../state/active';
 import { useCourse } from '../state/course';
 import { StepContinue } from './StepContinue';
@@ -61,6 +62,7 @@ export function Splits() {
         attention={guideAttention(state) === 4}
         onClick={goToMilepaeler}
       />
+      <MileStages />
       <div className="legend-row" aria-hidden="true">
         <span><i className="swatch pace" /> {m.splits.legendPace}</span>
         <span><i className="swatch gap" /> {m.splits.legendGap}</span>

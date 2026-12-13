@@ -11,6 +11,9 @@ declare global {
         plan: import('./lib/model').Plan,
         options?: import('./lib/garminWorkout').GarminWorkoutOptions,
       ) => import('./lib/garminWorkout').GarminWorkoutFile;
+      createGarminMilestoneWorkout: (
+        input: import('./lib/garminWorkout').GarminMilestoneInput,
+      ) => import('./lib/garminWorkout').GarminWorkoutFile;
       createGarminCourse: (
         points: import('./lib/courseSlice').TrackPoint[],
         options: import('./lib/garminCourse').GarminCourseOptions,

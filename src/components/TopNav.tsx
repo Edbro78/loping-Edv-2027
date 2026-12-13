@@ -6,32 +6,14 @@ import { showOwnerTools } from '../state/previewLocale';
 
 const ROUTES: {
   to: string;
-  key:
-    | 'nyForside'
-    | 'home'
-    | 'loypeguide'
-    | 'hoydeprofil'
-    | 'drikkestasjoner'
-    | 'tempoplan'
-    | 'tempostrategi'
-    | 'praktisk'
-    | 'trening'
-    | 'om'
-    | 'beste'
-    | 'kart';
+  key: 'nyForside' | 'home' | 'informasjon' | 'om' | 'beste' | 'kart';
 }[] = [
-  { to: '/ny-forside', key: 'nyForside' },
-  { to: '/', key: 'home' },
-  { to: '/loypeguide', key: 'loypeguide' },
-  { to: '/hoydeprofil', key: 'hoydeprofil' },
-  { to: '/drikkestasjoner', key: 'drikkestasjoner' },
-  { to: '/tempoplan', key: 'tempoplan' },
-  { to: '/tempostrategi', key: 'tempostrategi' },
-  { to: '/praktisk', key: 'praktisk' },
-  { to: '/trening', key: 'trening' },
+  { to: '/', key: 'nyForside' },
+  { to: '/bcm-lope-guide', key: 'home' },
+  { to: '/kart', key: 'kart' },
   { to: '/om', key: 'om' },
   { to: '/slik-lop-de-beste', key: 'beste' },
-  { to: '/kart', key: 'kart' },
+  { to: '/informasjon', key: 'informasjon' },
 ];
 
 function NavRouteLinks({
@@ -62,7 +44,7 @@ export function TopNav() {
   const { pathname } = useLocation();
   const m = useUi();
   const ownerTools = showOwnerTools();
-  const activeKey = ROUTES.find((r) => r.to === pathname)?.key ?? 'home';
+  const activeKey = ROUTES.find((r) => r.to === pathname)?.key ?? 'nyForside';
 
   useEffect(() => {
     const el = navRef.current;

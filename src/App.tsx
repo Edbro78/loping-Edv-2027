@@ -7,13 +7,7 @@ import { SiteLayout } from './components/SiteLayout';
 import { NotFoundPage } from './components/NotFoundPage';
 import { HomePage } from './pages/HomePage';
 import { NyForsidePage } from './pages/NyForsidePage';
-import { HoydeprofilPage } from './pages/HoydeprofilPage';
-import { LoypeguidePage } from './pages/LoypeguidePage';
-import { TempoplanPage } from './pages/TempoplanPage';
-import { TempostrategiPage } from './pages/TempostrategiPage';
-import { DrikkestasjonerPage } from './pages/DrikkestasjonerPage';
-import { PraktiskPage } from './pages/PraktiskPage';
-import { TreningPage } from './pages/TreningPage';
+import { InformasjonPage } from './pages/InformasjonPage';
 import { OmPage } from './pages/OmPage';
 import { VinnerePage } from './pages/VinnerePage';
 import KartSide from './pages/KartSide';
@@ -32,15 +26,23 @@ export function App() {
         <HoverProvider>
           <Routes>
             <Route element={<SiteLayout />}>
-              <Route index element={<HomePage />} />
-              <Route path="ny-forside" element={<NyForsidePage />} />
-              <Route path="loypeguide" element={<LoypeguidePage />} />
-              <Route path="hoydeprofil" element={<HoydeprofilPage />} />
-              <Route path="drikkestasjoner" element={<DrikkestasjonerPage />} />
-              <Route path="tempoplan" element={<TempoplanPage />} />
-              <Route path="tempostrategi" element={<TempostrategiPage />} />
-              <Route path="praktisk" element={<PraktiskPage />} />
-              <Route path="trening" element={<TreningPage />} />
+              <Route index element={<NyForsidePage />} />
+              <Route path="ny-forside" element={<Navigate to="/" replace />} />
+              <Route path="bcm-lope-guide" element={<HomePage />} />
+              <Route path="informasjon" element={<InformasjonPage />} />
+              <Route path="loypeguide" element={<Navigate to="/informasjon#loypeguide" replace />} />
+              <Route path="hoydeprofil" element={<Navigate to="/informasjon#hoydeprofil" replace />} />
+              <Route
+                path="drikkestasjoner"
+                element={<Navigate to="/informasjon#drikkestasjoner" replace />}
+              />
+              <Route path="tempoplan" element={<Navigate to="/informasjon#tempoplan" replace />} />
+              <Route
+                path="tempostrategi"
+                element={<Navigate to="/informasjon#tempostrategi" replace />}
+              />
+              <Route path="praktisk" element={<Navigate to="/informasjon#praktisk" replace />} />
+              <Route path="trening" element={<Navigate to="/informasjon#trening" replace />} />
               <Route path="om" element={<OmPage />} />
               <Route path="slik-lop-de-beste" element={<VinnerePage />} />
               <Route path="kart" element={<KartSide />} />

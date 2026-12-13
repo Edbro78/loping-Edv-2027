@@ -6,7 +6,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const origin = 'https://bergencitymarathon.com';
 const paths = [
   '/',
-  '/ny-forside',
+  '/bcm-lope-guide',
+  '/informasjon',
   '/loypeguide',
   '/hoydeprofil',
   '/drikkestasjoner',

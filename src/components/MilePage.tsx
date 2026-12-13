@@ -30,7 +30,6 @@ export function MilePage() {
   return (
     <div className="mile">
       <MileFormkrav />
-      <MileStages />
     </div>
   );
 }
@@ -204,7 +203,7 @@ export function MileStages() {
   const { plan } = useActivePlan();
   if (!plan) return null;
   return (
-    <section className="section">
+    <div className="section splits-stages">
       <h2>Etapper og terreng</h2>
       <div className="card-grid">
         {STAGES.map((s) => {
@@ -240,7 +239,7 @@ export function MileStages() {
       <p className="help">
         Høydemeter: ca. 200–235 m per runde og 400–470 m for maraton (anslag fra erfarne løpere, ikke offisielt). Ingen grusstrekninger.
       </p>
-    </section>
+    </div>
   );
 }
 

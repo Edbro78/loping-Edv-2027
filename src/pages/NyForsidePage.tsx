@@ -17,7 +17,7 @@ export function NyForsidePage() {
       />
       <div className="ny-forside-cta">
         <h1 className="ny-forside-cta__title">{m.nyForside.title}</h1>
-        <Link className="btn primary ny-forside-cta__btn" to="/">
+        <Link className="btn primary ny-forside-cta__btn" to="/bcm-lope-guide">
           {m.nyForside.start}
         </Link>
       </div>

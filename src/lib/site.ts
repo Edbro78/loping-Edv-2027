@@ -19,18 +19,18 @@ export type RouteMeta = {
 export const ROUTES: RouteMeta[] = [
   {
     path: '/',
+    title: 'Vågen · Bryggen – solklokke',
+    description:
+      'Interaktiv solklokke for Bergen sentrum: Vågen mot Bryggen og Fløyen, belyst etter solens posisjon, vær og BCM-løpsdagen.',
+    schema: 'website',
+    noAds: true,
+  },
+  {
+    path: '/bcm-lope-guide',
     title: 'Bergen City Marathon 2027 – uavhengig løypeguide',
     description:
       'Uavhengig guide til løypa i Bergen: tempoplan, etapper, trening og praktisk info for halvmaraton og maraton. Ikke tilknyttet arrangøren.',
     schema: 'website',
-  },
-  {
-    path: '/ny-forside',
-    title: 'Vågen · Bryggen – solklokke',
-    description:
-      'Interaktiv solklokke for Bergen sentrum: Vågen mot Bryggen og Fløyen, belyst etter solens posisjon, vær og BCM-løpsdagen.',
-    schema: 'none',
-    noAds: true,
   },
   {
     path: '/loypeguide',
@@ -38,6 +38,13 @@ export const ROUTES: RouteMeta[] = [
     description:
       'Løypa del for del: Bryggen, Gamle Bergen, Fjellveien, Store Lungegårdsvann, Nygårdsparken og Nordnes – med taktikk og underlag.',
     schema: 'article',
+  },
+  {
+    path: '/informasjon',
+    title: 'Informasjon – Bergen City Marathon 2027',
+    description: 'Informasjon om BCM løpeguiden.',
+    schema: 'none',
+    noAds: true,
   },
   {
     path: '/hoydeprofil',

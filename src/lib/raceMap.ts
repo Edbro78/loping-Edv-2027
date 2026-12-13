@@ -7,6 +7,8 @@ import { splitMarks, terrOf } from './marks';
 export type RaceSample = { km: number; t: number; pace: number };
 
 export type RaceSegment = {
+  fromKm: number;
+  toKm: number;
   cum: string;
   name: string;
   range: string;
@@ -37,6 +39,7 @@ export type RacePayload = {
   remain: string;
   round: string;
   waiting: string;
+  hereLabel: string;
 };
 
 function stationName(km: number): string {
@@ -69,6 +72,8 @@ export function buildRacePayload(plan: Plan, drinksOn: boolean, ui: UiCopy): Rac
     const pace = g.len ? (g.t + g.stops) / g.len : 0;
     const cum = plan.tAt(span.b);
     return {
+      fromKm: span.a,
+      toKm: span.b,
       cum: fmtT(cum),
       name: span.name,
       range: ui.splits.kmRange.replace('{a}', kmL(span.a)).replace('{b}', kmL(span.b)),
@@ -113,5 +118,6 @@ export function buildRacePayload(plan: Plan, drinksOn: boolean, ui: UiCopy): Rac
     remain: copy.remain,
     round: copy.round,
     waiting: copy.waiting,
+    hereLabel: copy.hereLabel,
   };
 }

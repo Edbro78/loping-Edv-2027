@@ -28,25 +28,25 @@ function GuideIntro() {
         <h2>{hi.h2s[1]}</h2>
         <ul className="home-links" style={{ color: 'inherit' }}>
           <li>
-            <Link to="/loypeguide">{m.nav.loypeguide}</Link> – {bl.loypeguide}
+            <Link to="/informasjon#loypeguide">{m.nav.loypeguide}</Link> – {bl.loypeguide}
           </li>
           <li>
-            <Link to="/hoydeprofil">{m.nav.hoydeprofil}</Link> – {bl.hoydeprofil}
+            <Link to="/informasjon#hoydeprofil">{m.nav.hoydeprofil}</Link> – {bl.hoydeprofil}
           </li>
           <li>
-            <Link to="/drikkestasjoner">{m.nav.drikkestasjoner}</Link> – {bl.drikkestasjoner}
+            <Link to="/informasjon#drikkestasjoner">{m.nav.drikkestasjoner}</Link> – {bl.drikkestasjoner}
           </li>
           <li>
-            <Link to="/tempoplan">{m.nav.tempoplan}</Link> – {bl.tempoplan}
+            <Link to="/informasjon#tempoplan">{m.nav.tempoplan}</Link> – {bl.tempoplan}
           </li>
           <li>
-            <Link to="/tempostrategi">{m.nav.tempostrategi}</Link> – {bl.tempostrategi}
+            <Link to="/informasjon#tempostrategi">{m.nav.tempostrategi}</Link> – {bl.tempostrategi}
           </li>
           <li>
-            <Link to="/praktisk">{m.nav.praktisk}</Link> – {bl.praktisk}
+            <Link to="/informasjon#praktisk">{m.nav.praktisk}</Link> – {bl.praktisk}
           </li>
           <li>
-            <Link to="/trening">{m.nav.trening}</Link> – {bl.trening}
+            <Link to="/informasjon#trening">{m.nav.trening}</Link> – {bl.trening}
           </li>
         </ul>
         <p className="pull">{hi.pull}</p>

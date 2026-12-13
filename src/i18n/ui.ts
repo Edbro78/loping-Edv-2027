@@ -6,6 +6,7 @@ export const ui = {
       nyForside: 'Ny forside',
       home: 'BCM løpe guide',
       loypeguide: 'Løypeguide',
+      informasjon: 'Informasjon',
       hoydeprofil: 'Høydeprofil og løypekart',
       drikkestasjoner: 'Drikkestasjoner',
       tempoplan: 'Tempoplan',
@@ -161,6 +162,7 @@ export const ui = {
       remain: 'igjen',
       round: 'Runde',
       waiting: 'Løpeplanen lastes …',
+      hereLabel: 'NÅ',
     },
     terrain: {
       climb: 'Klatring',
@@ -360,7 +362,7 @@ export const ui = {
     },
     oppsummering: {
       loading: 'Laster oppsummering…',
-      h2: 'Oppsummering - Nedlasting Garmin',
+      h2: 'Oppsummering av plan og milepæler  -  Nedlasting av relevante økter til din Garmin klokke',
       intro: 'Kort oversikt over planen din – klar til å lagre, kopiere eller dele.',
       dl: {
         distance: 'Distanse',
@@ -409,6 +411,7 @@ export const ui = {
       },
       copyFailed: 'Kunne ikke kopiere – prøv last ned i stedet.',
       flyCourse: 'Fly ditt løp over løypen i 3d',
+      try3d: 'Prøv ditt løp i 3D',
     },
     armband: {
       print: 'Skriv ut armbånd',
@@ -448,13 +451,16 @@ export const ui = {
         unknown: 'Kunne ikke lage Garmin-filen. Prøv igjen.',
       },
       segmentsTitle: 'Eksporter til Garmin',
-      segmentsIntro: 'Tre filer til klokka. Alle bruker tempoet fra planen din for akkurat dette løpet.',
+      segmentsIntro:
+        'Seks filer til klokka: hele løpet, to utsnitt, pluss tre treningsmilepæler med kravet som gjelder for måltiden din.',
       raceTitle: 'Ditt løp i BCM',
       raceText: 'Hele tempoplanen din, fra start til mål. Klokka piper ved hvert steg.',
       firstTitle: 'De første 10 km av BCM',
       firstText: 'Start til Haraldsplass, med samme fart som i løpet ditt.',
       lastTitle: 'Siste 11,2 km av BCM runde',
       lastText: 'Haraldsplass til mål, med samme fart som i løpet ditt.',
+      milestoneText:
+        'Testløp mot kravet {range}. Økta styrer tempoet mot {time} ({pace}/km) – øvre grense for å bestå milepælen.',
       downloadCourse: 'Last ned løype',
       courseWorking: 'Lager filen…',
       courseFailed: 'Kunne ikke lage løypefilen. Prøv igjen.',
@@ -520,19 +526,23 @@ export const ui = {
     },
     meta: {
       '/': {
-        title: 'Bergen City Marathon 2027 – uavhengig løypeguide',
-        description:
-          'Uavhengig guide til løypa i Bergen: tempoplan, etapper, trening og praktisk info for halvmaraton og maraton. Ikke tilknyttet arrangøren.',
-      },
-      '/ny-forside': {
         title: 'Vågen · Bryggen – solklokke',
         description:
           'Interaktiv solklokke for Bergen sentrum: Vågen mot Bryggen og Fløyen, belyst etter solens posisjon, vær og BCM-løpsdagen.',
+      },
+      '/bcm-lope-guide': {
+        title: 'Bergen City Marathon 2027 – uavhengig løypeguide',
+        description:
+          'Uavhengig guide til løypa i Bergen: tempoplan, etapper, trening og praktisk info for halvmaraton og maraton. Ikke tilknyttet arrangøren.',
       },
       '/loypeguide': {
         title: 'Løypeguide Bergen City Marathon 2027',
         description:
           'Løypa del for del: Bryggen, Gamle Bergen, Fjellveien, Store Lungegårdsvann, Nygårdsparken og Nordnes – med taktikk og underlag.',
+      },
+      '/informasjon': {
+        title: 'Informasjon – Bergen City Marathon 2027',
+        description: 'Informasjon om BCM løpeguiden.',
       },
       '/hoydeprofil': {
         title: 'Høydeprofil og kart – Bergen City Marathon 2027',
@@ -675,6 +685,7 @@ export const ui = {
       nyForside: 'New home',
       home: 'BCM race guide',
       loypeguide: 'Course guide',
+      informasjon: 'Information',
       hoydeprofil: 'Elevation & map',
       drikkestasjoner: 'Aid stations',
       tempoplan: 'Pace plan',
@@ -830,6 +841,7 @@ export const ui = {
       remain: 'left',
       round: 'Lap',
       waiting: 'Loading the race plan …',
+      hereLabel: 'NOW',
     },
     terrain: {
       climb: 'Climbing',
@@ -1030,7 +1042,7 @@ export const ui = {
     },
     oppsummering: {
       loading: 'Loading summary…',
-      h2: 'Summary - Garmin download',
+      h2: 'Summary of plan and milestones  -  Download relevant workouts to your Garmin watch',
       intro: 'A quick overview of your plan—ready to save, copy, or share.',
       dl: {
         distance: 'Distance',
@@ -1079,6 +1091,7 @@ export const ui = {
       },
       copyFailed: 'Could not copy—try download instead.',
       flyCourse: 'Fly your race over the course in 3D',
+      try3d: 'Try your race in 3D',
     },
     armband: {
       print: 'Print wristband',
@@ -1118,13 +1131,16 @@ export const ui = {
         unknown: 'Could not build the Garmin file. Try again.',
       },
       segmentsTitle: 'Export to Garmin',
-      segmentsIntro: 'Three files for your watch. Each one uses the pace from your plan for this race.',
+      segmentsIntro:
+        'Six files for your watch: the full race, two course slices, plus three training milestones paced to the requirement for your goal time.',
       raceTitle: 'Your BCM race',
       raceText: 'Your whole pace plan, from the start to the finish. The watch beeps at each step.',
       firstTitle: 'The first 10 km of BCM',
       firstText: 'Start to Haraldsplass, at the same pace as in your race.',
       lastTitle: 'Final 11.2 km of the BCM lap',
       lastText: 'Haraldsplass to the finish, at the same pace as in your race.',
+      milestoneText:
+        'Time trial against the {range} requirement. The workout targets {time} ({pace}/km)—the upper limit to pass this milestone.',
       downloadCourse: 'Download course',
       courseWorking: 'Building the file…',
       courseFailed: 'Could not build the course file. Try again.',
@@ -1190,19 +1206,23 @@ export const ui = {
     },
     meta: {
       '/': {
-        title: 'Bergen City Marathon 2027 – independent course guide',
-        description:
-          'Independent guide to the Bergen course: pace plan, segments, training, and practical info for half marathon and marathon. Not affiliated with the organiser.',
-      },
-      '/ny-forside': {
         title: 'Vågen · Bryggen – sun clock',
         description:
           'Interactive sun clock for central Bergen: Vågen toward Bryggen and Fløyen, lit by the real sun position, weather, and BCM race day.',
+      },
+      '/bcm-lope-guide': {
+        title: 'Bergen City Marathon 2027 – independent course guide',
+        description:
+          'Independent guide to the Bergen course: pace plan, segments, training, and practical info for half marathon and marathon. Not affiliated with the organiser.',
       },
       '/loypeguide': {
         title: 'Course guide – Bergen City Marathon 2027',
         description:
           'The course section by section: Bryggen, Gamle Bergen, Fjellveien, Store Lungegårdsvann, Nygårdsparken, and Nordnes—with tactics and surface notes.',
+      },
+      '/informasjon': {
+        title: 'Information – Bergen City Marathon 2027',
+        description: 'Information about the BCM race guide.',
       },
       '/hoydeprofil': {
         title: 'Elevation profile & map – Bergen City Marathon 2027',

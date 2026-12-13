@@ -181,25 +181,88 @@ export function collapseGarminSteps(steps: GarminStep[], maxSteps: number): { st
 export function createGarminWorkout(plan: Plan, options: GarminWorkoutOptions = {}): GarminWorkoutFile {
   const opts = resolveOptions(options);
   const prepared = workoutStepsFromPlan(plan, options);
+  return encodeGarminSteps(prepared.steps, {
+    name: options.name ? fitLabel(options.name) : garminWorkoutName(plan),
+    filename: options.filename || garminFilename(plan),
+    merged: prepared.merged,
+    opts,
+  });
+}
+
+/** Flat testøkt (3/5/10 km) med jevnt tempo mot milepælkravet (øvre grense). */
+export type GarminMilestoneInput = {
+  distKm: number;
+  /** Maks tid for å bestå kravet (sekunder). */
+  targetSec: number;
+  name: string;
+  filename: string;
+  toleranceSec?: number;
+  locale?: Locale;
+  serialNumber?: number;
+  timeCreated?: Date;
+};
+
+export function createGarminMilestoneWorkout(input: GarminMilestoneInput): GarminWorkoutFile {
+  const opts = resolveOptions({
+    toleranceSec: input.toleranceSec ?? 5,
+    locale: input.locale,
+    serialNumber: input.serialNumber,
+    timeCreated: input.timeCreated,
+  });
+  if (!(input.distKm > 0) || !Number.isFinite(input.distKm)) throw new GarminWorkoutError('invalid-distance');
+  if (!(input.targetSec > 0) || !Number.isFinite(input.targetSec)) throw new GarminWorkoutError('invalid-pace');
+  const paceSecPerKm = input.targetSec / input.distKm;
+  const steps = flatKmSteps(input.distKm, paceSecPerKm);
+  for (const step of steps) assertStep(step, opts.toleranceSec);
+  return encodeGarminSteps(steps, {
+    name: fitLabel(input.name),
+    filename: input.filename,
+    merged: false,
+    opts,
+  });
+}
+
+function flatKmSteps(distKm: number, paceSecPerKm: number): GarminStep[] {
+  const steps: GarminStep[] = [];
+  let remaining = distKm;
+  let n = 1;
+  while (remaining > 1e-6) {
+    const len = Math.min(1, remaining);
+    steps.push({
+      name: fitLabel(String(n)),
+      meters: len * 1000,
+      paceSecPerKm,
+      terrain: 'flat',
+    });
+    remaining -= len;
+    n += 1;
+  }
+  return steps;
+}
+
+function encodeGarminSteps(
+  steps: GarminStep[],
+  meta: { name: string; filename: string; merged: boolean; opts: ResolvedOptions },
+): GarminWorkoutFile {
   const encoder = new Encoder();
   const fileId: FileIdMesg = {
     type: 'workout',
     manufacturer: 'development',
     product: 0,
-    serialNumber: opts.serialNumber,
-    timeCreated: opts.timeCreated,
+    serialNumber: meta.opts.serialNumber,
+    timeCreated: meta.opts.timeCreated,
   };
   const workout: WorkoutMesg = {
     sport: 'running',
     subSport: 'road',
-    wktName: options.name ? fitLabel(options.name) : garminWorkoutName(plan),
-    numValidSteps: prepared.steps.length,
+    wktName: meta.name,
+    numValidSteps: steps.length,
   };
   encoder.onMesg(Profile.MesgNum.FILE_ID, fileId);
   encoder.onMesg(Profile.MesgNum.WORKOUT, workout);
-  prepared.steps.forEach((step, index) => {
-    const low = 1000 / (step.paceSecPerKm + opts.toleranceSec);
-    const high = 1000 / (step.paceSecPerKm - opts.toleranceSec);
+  steps.forEach((step, index) => {
+    const low = 1000 / (step.paceSecPerKm + meta.opts.toleranceSec);
+    const high = 1000 / (step.paceSecPerKm - meta.opts.toleranceSec);
     const workoutStep: WorkoutStepMesg = {
       messageIndex: index,
       wktStepName: step.name,
@@ -215,9 +278,9 @@ export function createGarminWorkout(plan: Plan, options: GarminWorkoutOptions = 
   });
   return {
     bytes: encoder.close(),
-    filename: options.filename || garminFilename(plan),
-    stepCount: prepared.steps.length,
-    merged: prepared.merged,
+    filename: meta.filename,
+    stepCount: steps.length,
+    merged: meta.merged,
   };
 }
 
