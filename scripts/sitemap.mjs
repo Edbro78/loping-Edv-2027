@@ -15,7 +15,6 @@ const paths = [
   '/tempostrategi',
   '/praktisk',
   '/trening',
-  '/om',
   '/slik-lop-de-beste',
   '/kart',
   '/kontakt',

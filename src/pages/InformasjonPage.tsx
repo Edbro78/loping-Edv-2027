@@ -18,6 +18,7 @@ const SECTIONS = [
   { id: 'tempostrategi', key: 'tempostrategi' as const },
   { id: 'praktisk', key: 'praktisk' as const },
   { id: 'trening', key: 'trening' as const },
+  { id: 'om', key: 'om' as const },
 ];
 
 function useHashScroll() {
@@ -145,6 +146,10 @@ export function InformasjonPage() {
 
       <section id="trening" className="informasjon-section">
         <ArticleView doc={articles.trening[locale]} nested />
+      </section>
+
+      <section id="om" className="informasjon-section">
+        <ArticleView doc={articles.om[locale]} nested />
       </section>
 
       <p className="wrap informasjon-foot">

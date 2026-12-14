@@ -59,6 +59,17 @@ try {
 } catch (err) {
   setLoad(0, 'Kunne ikke laste kartdata');
   console.error(err);
+  const meter = document.getElementById('loadmeter');
+  if (meter && !document.getElementById('loadretry')) {
+    const btn = document.createElement('button');
+    btn.id = 'loadretry';
+    btn.type = 'button';
+    btn.textContent = 'Prøv igjen';
+    btn.style.cssText =
+      'margin-top:14px;background:#ff6a1a;border:none;color:#fff;font-weight:700;padding:10px 18px;border-radius:10px;cursor:pointer';
+    btn.onclick = () => location.reload();
+    meter.appendChild(btn);
+  }
   if (window.parent !== window) {
     try {
       window.parent.postMessage({ type: 'bcm:error', message: String(err?.message || err) }, '*');

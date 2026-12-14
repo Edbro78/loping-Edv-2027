@@ -6,12 +6,11 @@ import { showOwnerTools } from '../state/previewLocale';
 
 const ROUTES: {
   to: string;
-  key: 'nyForside' | 'home' | 'informasjon' | 'om' | 'beste' | 'kart';
+  key: 'nyForside' | 'home' | 'informasjon' | 'beste' | 'kart';
 }[] = [
   { to: '/', key: 'nyForside' },
   { to: '/bcm-lope-guide', key: 'home' },
   { to: '/kart', key: 'kart' },
-  { to: '/om', key: 'om' },
   { to: '/slik-lop-de-beste', key: 'beste' },
   { to: '/informasjon', key: 'informasjon' },
 ];

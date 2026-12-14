@@ -527,6 +527,7 @@ export const ui = {
         tempostrategi: 'hvordan fordele krefter på kupert bylløype.',
         praktisk: 'garderobe, transport, overnatting og utstyr.',
         trening: 'siste tolv uker og bakkearbeid mot Fjellveien.',
+        om: 'hvem som står bak, og at guiden er uavhengig av arrangøren.',
       },
       pull:
         'Nesten all merkbart stigning på runden ligger mellom sjøen ved Sandviken og toppen av Fjellveien. Resten av guiden kan leses som en kommentar til den setningen.',
@@ -1215,6 +1216,7 @@ export const ui = {
         tempostrategi: 'how to distribute effort on a hilly city course.',
         praktisk: 'bag drop, transport, hotels, and gear.',
         trening: 'the last twelve weeks and hill work toward Fjellveien.',
+        om: 'who runs the site, and that the guide is independent of the organiser.',
       },
       pull:
         'Almost all noticeable climbing on the lap sits between the sea at Sandviken and the top of Fjellveien. The rest of the guide can be read as a commentary on that sentence.',

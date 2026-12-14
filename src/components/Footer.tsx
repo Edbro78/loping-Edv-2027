@@ -39,7 +39,7 @@ export function Footer() {
           <ExternalLinks text={m.footer.sources} />
         </p>
         <p className="footer-links">
-          <Link to="/om">{m.footer.about}</Link>
+          <Link to="/informasjon#om">{m.footer.about}</Link>
           <Link to="/kontakt">{m.footer.contact}</Link>
           <Link to="/personvern">{m.footer.privacy}</Link>
         </p>

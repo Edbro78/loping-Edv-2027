@@ -8,7 +8,6 @@ import { NotFoundPage } from './components/NotFoundPage';
 import { HomePage } from './pages/HomePage';
 import { NyForsidePage } from './pages/NyForsidePage';
 import { InformasjonPage } from './pages/InformasjonPage';
-import { OmPage } from './pages/OmPage';
 import { VinnerePage } from './pages/VinnerePage';
 import KartSide from './pages/KartSide';
 import { KontaktPage } from './pages/KontaktPage';
@@ -43,7 +42,7 @@ export function App() {
               />
               <Route path="praktisk" element={<Navigate to="/informasjon#praktisk" replace />} />
               <Route path="trening" element={<Navigate to="/informasjon#trening" replace />} />
-              <Route path="om" element={<OmPage />} />
+              <Route path="om" element={<Navigate to="/informasjon#om" replace />} />
               <Route path="slik-lop-de-beste" element={<VinnerePage />} />
               <Route path="kart" element={<KartSide />} />
               <Route path="kontakt" element={<KontaktPage />} />
