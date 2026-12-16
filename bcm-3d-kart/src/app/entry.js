@@ -32,8 +32,8 @@ async function readBody(res) {
     if (done) break;
     chunks.push(value);
     rec += value.length;
-    if (total > 0) setLoad(4 + (rec / total) * 40, 'Laster kartdata …');
-    else setLoad(Math.min(42, 8 + rec / 180000), 'Laster kartdata …');
+    if (total > 0) setLoad(3 + (rec / total) * 42, 'Laster kartdata …');
+    else setLoad(Math.min(44, 4 + rec / 180000), 'Laster kartdata …');
   }
   const buf = new Uint8Array(rec);
   let off = 0;
@@ -45,9 +45,10 @@ async function readBody(res) {
 }
 
 async function loadScene() {
-  setLoad(2, 'Kobler til …');
+  setLoad(0, 'Kobler til …');
   const res = await fetch(new URL(`scene.bin?v=${SCENE_VER}`, import.meta.url));
   if (!res.ok) throw new Error(`scene ${res.status}`);
+  setLoad(3, 'Laster kartdata …');
   const buf = await readBody(res);
   setLoad(46, 'Pakker kartdata …');
   window.SCENE_DATA = JSON.parse(await gunzipText(buf));

@@ -490,7 +490,7 @@ html.preview-mobile { background: #12161c; }
 .about-in .ad-slot { margin: 14px 0 0; padding: 0; max-width: none; }
 .about-in .ad-slot + .ad-slot { margin-top: 8px; }
 .about-in .ad-slot .adsbygoogle { min-height: 90px !important; }
-.footer-links { display: flex; flex-wrap: wrap; gap: 12px 20px; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 6px 10px; }
 .footer-links a { font-weight: 600; }
 .independence { font-weight: 600; color: var(--c-fjord); }
 .home-hero {
@@ -1066,6 +1066,14 @@ html.preview-mobile { background: #12161c; }
 }
 .test-grid + .step-continue-wrap { margin-top: 20px; margin-bottom: 8px; }
 .home-intro { scroll-margin-top: calc(56px + env(safe-area-inset-top, 0px) + 24px); }
+.oppsummering-section #oppsummering-tittel { margin-bottom: 6px; }
+.oppsummering-garmin-line {
+  margin: 0 0 18px;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.3;
+  color: var(--c-fjord);
+}
 .oppsummering-section .oppsummering-lead { margin-bottom: 16px; }
 .oppsummering-dl {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 16px 24px; margin: 0;
@@ -1205,16 +1213,40 @@ html.preview-mobile { background: #12161c; }
   background: var(--c-oker-100);
   color: var(--c-oker-700);
 }
-.garmin-exports { margin-top: 10px; }
+.garmin-exports { margin-top: 36px; padding-top: 8px; }
 .garmin-exports-title {
-  margin: 4px 0 8px;
+  margin: 0 0 10px;
   color: var(--c-fjord);
   font-size: clamp(22px, 2.8vw, 28px);
   font-weight: 750;
   letter-spacing: -0.02em;
   line-height: 1.2;
 }
-.garmin-export-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; container-type: inline-size; }
+.garmin-howto {
+  margin: 14px 0 4px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: linear-gradient(180deg, #fff 0%, #f4f8fb 100%);
+}
+.garmin-howto h3 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--c-fjord);
+}
+.garmin-howto-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  color: var(--c-fjord);
+}
+.garmin-howto-list li {
+  margin-bottom: 6px;
+  line-height: 1.4;
+}
+.garmin-howto-list li:last-child { margin-bottom: 0; }
+.garmin-howto-note { margin: 10px 0 0; }
+.garmin-export-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; container-type: inline-size; }
 .garmin-export {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
@@ -1225,7 +1257,7 @@ html.preview-mobile { background: #12161c; }
   border-radius: 14px;
   background: linear-gradient(180deg, #fff 0%, #fbf8f6 100%);
 }
-.garmin-export-km {
+.garmin-export p.garmin-export-km {
   width: 4.6rem;
   height: 4.6rem;
   margin: 0;
@@ -1242,6 +1274,7 @@ html.preview-mobile { background: #12161c; }
   font-size: 18px;
   font-weight: 750;
   letter-spacing: -0.03em;
+  color: #fff;
 }
 .garmin-export-km span {
   margin-top: 4px;
@@ -1249,7 +1282,8 @@ html.preview-mobile { background: #12161c; }
   font-weight: 650;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  opacity: 0.78;
+  color: #fff;
+  opacity: 0.9;
 }
 .garmin-export-copy { min-width: 0; }
 .garmin-export h4 { margin: 0; font-size: 17px; font-weight: 700; line-height: 1.25; text-wrap: balance; }
@@ -1862,9 +1896,11 @@ tr.cut-band td, tr.steep-note td { text-align: left; background: #f6dedb; color:
 .pop-types, .pop-d, .pop-time { font-size: 13px; color: var(--text-muted); margin: 0 0 6px; }
 .pop-btn { width: 100%; margin-top: 8px; }
 
-.site { background: var(--c-fjord); color: var(--c-fjord-100); padding: 40px 0 56px; }
+.site { background: var(--c-fjord); color: var(--c-fjord-100); padding: 20px 0 28px; font-size: 14px; line-height: 1.35; }
 .site a { color: #fff; }
-.site p { max-width: 46rem; }
+.site p { max-width: 46rem; margin: 0 0 8px; }
+.site p:last-child { margin-bottom: 0; }
+.site .independence { color: var(--c-fjord-100); }
 .site .text-btn {
   border: 0; background: none; padding: 0; color: #fff; font: inherit; cursor: pointer;
   text-decoration: underline; text-underline-offset: 3px;

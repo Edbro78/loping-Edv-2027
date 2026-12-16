@@ -41,10 +41,10 @@ label{font-size:12px;opacity:.9;display:flex;align-items:center;gap:6px}input[ty
 #loading{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,#1c2633,#0b0f14);z-index:10;transition:opacity .8s}
 #loading.done{opacity:0;pointer-events:none}#loading h2{margin:0 0 8px;font-weight:800}#loading h2 span{color:var(--o)}
 #loadtxt{opacity:.8;font-size:14px;min-height:20px}
-#loadmeter{width:min(280px,70vw);margin-top:18px;display:flex;flex-direction:column;align-items:center;gap:8px}
-#loadbar{width:100%;height:8px;border-radius:99px;background:rgba(255,255,255,.12);overflow:hidden}
-#loadbarfill{height:100%;width:0;border-radius:99px;background:var(--o);transition:width .25s ease-out}
-#loadpct{font-size:13px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+#loadmeter{width:min(520px,90vw);margin-top:22px;display:flex;flex-direction:column;align-items:center;gap:12px}
+#loadbar{width:100%;height:18px;border-radius:99px;background:rgba(255,255,255,.14);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+#loadbarfill{height:100%;width:0%;border-radius:99px;background:var(--o);transition:none}
+#loadpct{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.04em}
 .spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.15);border-top-color:var(--o);border-radius:50%;animation:s 1s linear infinite;margin-bottom:18px}@keyframes s{to{transform:rotate(360deg)}}
 #credit{position:fixed;right:10px;bottom:4px;font-size:10px;opacity:.6}
 body.clean .panel,body.clean #credit{display:none}
@@ -70,16 +70,48 @@ body.clean .panel,body.clean #credit{display:none}
 <div id="credit">Kartdata © OpenStreetMap-bidragsytere (ODbL) via OpenMapTiles/OpenFreeMap · Terreng: Mapzen/AWS Terrain Tiles · Løype rekonstruert etter offisielt løypekart 2027</div>
 <div id="loading"><div class="spin"></div><h2>Bergen City <span>Marathon</span></h2><div id="loadtxt">Laster …</div><div id="loadmeter"><div id="loadbar"><div id="loadbarfill"></div></div><div id="loadpct">0 %</div></div></div>
 <script>
-window.setKartLoad = function (pct, text) {
-  var n = Math.max(0, Math.min(100, Math.round(pct)));
-  var fill = document.getElementById('loadbarfill');
-  var pctEl = document.getElementById('loadpct');
-  var txt = document.getElementById('loadtxt');
-  if (fill) fill.style.width = n + '%';
-  if (pctEl) pctEl.textContent = n + ' %';
-  if (txt && text) txt.textContent = text;
-};
+(function () {
+  var shown = 0;
+  var target = 0;
+  var raf = 0;
+  function paint() {
+    var fill = document.getElementById('loadbarfill');
+    var pctEl = document.getElementById('loadpct');
+    if (fill) fill.style.width = shown.toFixed(1) + '%';
+    if (pctEl) pctEl.textContent = Math.round(shown) + ' %';
+  }
+  function tick() {
+    raf = 0;
+    if (shown >= target - 0.05) {
+      shown = target;
+      paint();
+      return;
+    }
+    // Glatt opphenting mot mål (aldri bakover)
+    shown += Math.max(0.35, (target - shown) * 0.12);
+    if (shown > target) shown = target;
+    paint();
+    if (shown < target) raf = requestAnimationFrame(tick);
+  }
+  window.setKartLoad = function (pct, text) {
+    var n = Math.max(0, Math.min(100, Number(pct) || 0));
+    if (n < target && n < shown) {
+      // tillat reset ved feil (f.eks. 0 %)
+      if (n === 0) {
+        shown = 0;
+        target = 0;
+        paint();
+      }
+    } else {
+      target = Math.max(target, n);
+    }
+    var txt = document.getElementById('loadtxt');
+    if (txt && text) txt.textContent = text;
+    if (!raf) raf = requestAnimationFrame(tick);
+  };
+  paint();
+})();
 </script>
-<script type="module" src="./kart-app.js?v=f4dac432"></script>
+<script type="module" src="./kart-app.js?v=f0692156"></script>
 </body>
 </html>

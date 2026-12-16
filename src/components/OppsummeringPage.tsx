@@ -73,6 +73,7 @@ export function OppsummeringPage() {
   return (
     <section className="section oppsummering-section" id="oppsummering" aria-labelledby="oppsummering-tittel">
       <h2 id="oppsummering-tittel">{o.h2}</h2>
+      <p className="oppsummering-garmin-line">{o.h2Garmin}</p>
       <p className="intro">{o.intro}</p>
 
       <div className="card oppsummering-lead">

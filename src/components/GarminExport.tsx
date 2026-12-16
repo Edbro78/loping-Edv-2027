@@ -282,6 +282,15 @@ export function GarminExportSection({ plan }: { plan: Plan }) {
     <div className="garmin-exports">
       <h2 className="garmin-exports-title">{g.segmentsTitle}</h2>
       <p className="help">{g.segmentsIntro}</p>
+      <aside className="garmin-howto" aria-labelledby="garmin-howto-title">
+        <h3 id="garmin-howto-title">{g.guideTitle}</h3>
+        <ol className="garmin-howto-list">
+          {g.guide.map((step) => (
+            <li key={step}>{step}</li>
+          ))}
+        </ol>
+        <p className="help garmin-howto-note">{g.gpsNote}</p>
+      </aside>
       <div className="garmin-export-list">
         <article className="garmin-export">
           <p className="garmin-export-km">

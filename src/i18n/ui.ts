@@ -340,7 +340,7 @@ export const ui = {
     mile: {
       loading: 'Laster milepæler…',
       kicker: 'De siste 90 dagene',
-      title: 'Anbefalte milepæler for {dist} på {time}',
+      title: 'Anbefalte milepæler for din {dist} på {time}',
       intro: [
         'Milepæler er tre definerte løpsdistanser du må beherske.',
         'For at måltiden din skal være realistisk må du klare å løpe 3 km, 5 km og 10 km på den oppgitte tiden under. Antall løpte km per uke må også være innenfor kravet.',
@@ -371,7 +371,8 @@ export const ui = {
     },
     oppsummering: {
       loading: 'Laster oppsummering…',
-      h2: 'Oppsummering av plan og milepæler  -  Nedlasting av relevante økter til din Garmin klokke',
+      h2: 'Oppsummering av plan og milepæler',
+      h2Garmin: 'Nedlasting av relevante økter til din Garmin klokke',
       intro: 'Kort oversikt over planen din – klar til å lagre, kopiere eller dele.',
       dl: {
         distance: 'Distanse',
@@ -1029,7 +1030,7 @@ export const ui = {
     mile: {
       loading: 'Loading milestones…',
       kicker: 'The last 90 days',
-      title: 'Recommended milestones for {dist} at {time}',
+      title: 'Recommended milestones for your {dist} at {time}',
       intro: [
         'Milestones are three set race distances you need to master.',
         'For your goal time to be realistic, you need to run 3 km, 5 km and 10 km in the times listed below. The kilometres you run per week must also be within the requirement.',
@@ -1060,7 +1061,8 @@ export const ui = {
     },
     oppsummering: {
       loading: 'Loading summary…',
-      h2: 'Summary of plan and milestones  -  Download relevant workouts to your Garmin watch',
+      h2: 'Summary of plan and milestones',
+      h2Garmin: 'Download relevant workouts to your Garmin watch',
       intro: 'A quick overview of your plan—ready to save, copy, or share.',
       dl: {
         distance: 'Distance',

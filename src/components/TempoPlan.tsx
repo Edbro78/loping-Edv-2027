@@ -114,7 +114,6 @@ export function TempoPlan() {
   return (
     <section className="section tempo-section" aria-labelledby="tempo-tittel">
       <h2 id="tempo-tittel">{tp.h2}</h2>
-      <p className="intro tempo-intro">{tp.intro}</p>
       <div className="split-2 tempo-split-2">
         <div className="card tempo-form-card">
           <div className="tempo-form-top">
